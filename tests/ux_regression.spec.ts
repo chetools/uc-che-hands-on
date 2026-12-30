@@ -758,7 +758,7 @@ test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped
 test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
   assert.match(uiAll, /#drawer \{ top: 132px; max-height: calc\(100% - 146px\); \}/);
   assert.doesNotMatch(uiAll, /drawer-scroll-cue/);
-  assert.match(uiAll, /max-height: none; overflow: visible; padding: 8px 12px;/);
+  assert.match(uiAll, /max-height: none; overflow: visible; padding: 4px 12px;/);
 });
 test("REG-UC-127 speed live multiplier, one message home", () => {
   assert.match(uiAll, /practiceNotice = `Speed \$\{speed\}× — this run is now Practice/);
@@ -844,4 +844,10 @@ test("REG-UC-139 scorecard fits below banner, no scroll-clip", () => {
   const gate = read("harness/geometry_gate.py");
   assert.match(gate, /card_scroll_clip/);
   assert.match(gate, /PASS \(0\/0\/0\/0\/0\)/);
+});
+test("REG-UC-140 scorecard compacted for host-font MV clearance", () => {
+  assert.match(uiAll, /#scorecard \{\n    top: 124px; bottom: auto; left: 14px; right: auto;\n    width: min\(470px, calc\(100% - 28px\)\);\n    max-height: none; overflow: visible; padding: 4px 12px;/);
+  assert.match(uiAll, /#scorecard-rows > div \{\n    flex-wrap: nowrap; gap: 8px; font-size: 10\.5px; line-height: 1\.15;\n    padding: 0;/);
+  assert.match(uiAll, /#scorecard-diagnosis \{ font-size: 10\.5px; line-height: 1\.2; margin: 3px 0; \}/);
+  assert.match(uiAll, /gross − \$\{penaltyPts\} trip penalty =/);
 });

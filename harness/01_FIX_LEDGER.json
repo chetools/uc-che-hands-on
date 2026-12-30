@@ -1570,6 +1570,17 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-139"
+    },
+    {
+      "id": "UC-140",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Debrief scorecard overlapped MV strip on host fonts (bbox card_bottom 445.1 vs mv_top 429.1, 16px): card compacted ~38px (padding 8->4, rows 11px/1.25/pad1 -> 10.5px/1.15/pad0, grade/diagnosis/buttons tightened) for >=24px slack; arithmetic, banner clearance, scrollHeight<=clientHeight unchanged; geometry gate stays 0/0/0/0/0",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-140"
     }
   ]
 }

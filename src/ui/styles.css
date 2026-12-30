@@ -840,28 +840,32 @@ html, body { max-width: 100%; }
    two-column row grid (arithmetic full width) at 470px, positioned
    by app.ts directly below the measured banner, overflow visible:
    every row incl. Trip penalty is on screen, scrollHeight ==
-   clientHeight. Gate: card_scroll_clips in geometry_gate.py. */
+   clientHeight. Gate: card_scroll_clips in geometry_gate.py.
+   r5 host-font follow-up: bbox card_bottom 445.1 vs mv_top 429.1
+   (16px overlap on nvidia4060 fonts) — card compacted ~38px
+   (padding/row/type) for >=24px host slack, arithmetic/banner
+   clearance/scroll fit unchanged. */
 @media (min-width: 1025px) {
   #scorecard {
     top: 124px; bottom: auto; left: 14px; right: auto;
     width: min(470px, calc(100% - 28px));
-    max-height: none; overflow: visible; padding: 8px 12px;
+    max-height: none; overflow: visible; padding: 4px 12px;
   }
-  #scorecard h3 { font-size: 13px; line-height: 1.2; margin-bottom: 4px; }
-  #scorecard-grade { font-size: 12px; line-height: 1.25; margin-bottom: 3px; }
+  #scorecard h3 { font-size: 12.5px; line-height: 1.15; margin-bottom: 4px; }
+  #scorecard-grade { font-size: 11.5px; line-height: 1.2; margin-bottom: 2px; }
   #scorecard-rows {
     display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px;
   }
   #scorecard-rows > div {
-    flex-wrap: nowrap; gap: 8px; font-size: 11px; line-height: 1.25;
-    padding: 1px 0;
+    flex-wrap: nowrap; gap: 8px; font-size: 10.5px; line-height: 1.15;
+    padding: 0;
   }
   #scorecard-rows > div:first-child, #scorecard-rows > div:last-child { grid-column: 1 / -1; }
   #scorecard-rows dt { flex: none; }
   #scorecard-rows dd { text-align: right; }
-  #scorecard-diagnosis { font-size: 11px; line-height: 1.25; margin: 4px 0; }
+  #scorecard-diagnosis { font-size: 10.5px; line-height: 1.2; margin: 3px 0; }
   .scorecard-actions { flex-wrap: nowrap; }
   .scorecard-actions button {
-    font-size: 11.5px; padding: 4px 8px; white-space: nowrap;
+    font-size: 11px; padding: 3px 8px; white-space: nowrap;
   }
 }
