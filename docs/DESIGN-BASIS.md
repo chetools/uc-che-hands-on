@@ -1,4 +1,4 @@
-# Design Basis — UC CHE Hands-On M1 (Track 1, pure solvers)
+# Design Basis — UC CHE Hands-On (pure solvers; M2 telemetry update 2026-12-30)
 
 All constants live in `DESIGN` (`src/solver/units.ts`); this document records
 them, the equations, steady states, disturbance schedules, and the simulated
@@ -15,7 +15,7 @@ every mode, which is what makes Unit 4 a fair comparison.
 
 - Equation: `dh/dt = 3.0·(stem/100) − q_out` (%/s). In − Out = Accumulation.
 - Initial: level 45%, stem/demand 30% (inflow 0.9 %/s = base outflow, steady).
-- SP schedule: 45% → 58% at 10 s → 42% at 48 s → 54% at 70 s. Band ±3%.
+- SP schedule: 45% → 58% at **5 s** → 42% at 43 s → 54% at 65 s. Band ±3% (M2: first event at 4–5 s in every unit).
 - Trips: ≥100% overflow, ≤0% run-dry.
 - Seeded outflow steps (base 0.90 %/s): at 22 s +0.20…+0.38; at 52 s
   −0.30…−0.15; at 74 s +0.08…+0.22 (uniform in range, seeded).
@@ -30,8 +30,8 @@ every mode, which is what makes Unit 4 a fair comparison.
   Integrated by exact exponential per substep.
 - Initial: 60 °C, stem/demand 44.4% (exact steady state), delay buffer
   pre-filled at 44.4% (no startup transient).
-- SP schedule: 60 → 74 °C at 10 s → 62 °C at 65 s. Band ±2 °C.
-- Trip: ≥95 °C high temperature (tripLow 20 °C = ambient asymptote).
+- SP schedule: 60 → 74 °C at **5 s** → 62 °C at 60 s. Band ±2 °C.
+- Trip: ≥95 °C high temperature only. **No low trip (M2):** heater action alone only asymptotes to ambient 20 °C, so a low trip was unreachable; `tripLow = -Infinity` (no low bound) and copy must not promise one.
 - Seeded inlet disturbance d(t): at 40 s +2…+4 °C; at 90 s −4…−2 °C.
 - Steady state: T = 20 + 0.9·stem% + d. Gain 0.9 °C per heater-%.
 
@@ -56,10 +56,12 @@ dT/dt  = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc)
   numerically). Multiplicity note: at stem ≥ ~55% the hot steady states
   annihilate (saddle-node) and only the quenched steady state remains —
   over-cooling is a real failure mode, not a safe default.
-- SP schedule: 360 K → 364 K at 60 s. Band ±3 K.
+- SP schedule: 360 K → 364 K at 55 s. Band ±3 K.
 - Trips: ≥382 K thermal runaway; ≤338 K quench.
-- Seeded feed-concentration factor f(t): 1.0, then at 20 s +0.12…+0.20;
-  at 55 s −0.18…−0.10; at 90 s +0.06…+0.14.
+- Seeded feed-concentration factor f(t): 1.0, then at **5 s** +0.13…+0.20;
+  at 50 s −0.19…−0.11; at 85 s +0.06…+0.14 (M2 boss-fight tightening:
+  first hit 15 s earlier and slightly larger; attentive human still
+  survives, do-nothing trips at ~44 s instead of ~60 s).
 - Benchmark: simulated steady state at stem 45% matches bisection
   root-find of the algebraic equations within 0.5% (tested).
 
@@ -87,16 +89,16 @@ These are calibration probes, not student predictions.
 
 | Run | Score | Outcome |
 |---|---|---|
-| U1 do-nothing | 167/900 | survives, mostly out of band |
-| U1 human P | 466/900 | no trip — winnable |
+| U1 do-nothing | 67/900 | survives, mostly out of band |
+| U1 human P | 497/900 | no trip — winnable |
 | U2 do-nothing | 452/1200 | |
-| U2 gentle (Kp 1.2) | 617/1200 | correct-and-wait wins |
-| U2 aggressive (Kp 5) | 208/1200 | self-inflicted oscillation |
-| U3 do-nothing | 394/1200 | **trips runaway at ~60 s** (hard, not instant) |
-| U3 panic bang-bang (1 s) | 579/1200 | survives, poor score |
-| U3 attentive human P | 864/1200 | survives |
-| U4 human P (seeds 1/2/3/7) | 864/922/852/1045 | |
-| U4 PID (seeds 1/2/3/7) | 922/948/902/1200 | stabilises, never trips |
+| U2 gentle (Kp 1.2) | 621/1200 | correct-and-wait wins |
+| U2 aggressive (Kp 5) | 155/1200 | self-inflicted oscillation |
+| U3 do-nothing | 242/1200 | **trips runaway at ~44 s** (hard, not instant) |
+| U3 panic bang-bang (1 s) | 663/1200 | survives, poor score |
+| U3 attentive human P (Kp 4) | 877/1200 | survives |
+| U4 human P (Kp 4, seed 1) | 877/1200 | |
+| U4 PID (seeds 1/2/3/7) | 706/715/704/1039 | stabilises, never trips |
 | U4 MPC (seeds 1/2/3/7) | 1200/1200/1200/1200 | ≥ PID on every seed tested |
 
 ## Tests
@@ -107,4 +109,27 @@ seed reproducibility, dt-independence, difficulty),
 `tests/controller_benchmarks.test.ts` (INV-05 PID anti-windup/derivative
 on measurement, MPC constraints/determinism/bounded evals, MPC ≥ PID),
 `tests/safety_trip.test.ts` (INV-04 hard trips, no PV clamping, scoring).
-26 tests, ~1.7 s total.
+Solver/controller/trip tests plus M2 telemetry tests (pipe profile, heat-rate balance, MPC trajectory, debrief metrics, fresh-seed timing).
+
+## M2 telemetry & seeds (2026-12-30)
+
+Additive `UnitState` fields (null where not applicable):
+U1 `inflowRatePctPerS`, `outflowRatePctPerS`, `netAccumulationPctPerS`
+(= inflow − outflow = dh/dt). U2 `pipeProfilePct`: 8 mean-stem-% slices
+of the actual delay buffer, heater inlet → sensor outlet (slice 0
+freshest, slice 7 about to be sensed). U3/U4 `caMolPerL`,
+`conversionPct` (vs actual feed concentration), `heatGenKPerS`
+(= ΔTad·k·CA), `heatRemKPerS` (total removal = coolant +
+(T−Tf)/τr; equals heatGen at thermal steady state),
+`coolantHeatRemKPerS`, `disturbanceActive` (all units: seeded
+disturbance off nominal). U4 MPC `predictedTrajectory`:
+`{tS offset, pv K}` 0–30 s from the optimised MPC rollout, refreshed
+each MPC step; null in manual/PID. Debrief (all units):
+`valveTravelPct` (cumulative |Δstem|), `closestTripMargin` (PV units),
+`peakOvershoot` (max excursion beyond the band, PV units),
+`causalDiagnosis` (deterministic string at finish/trip, null before).
+
+Seeds: seed 1 is the benchmark schedule (nominal step times). Other
+seeds deterministically vary disturbance magnitudes **and** step timing
+(first step ±1 s, later ±4 s); same seed always reproduces exactly,
+including across Unit 4 modes.

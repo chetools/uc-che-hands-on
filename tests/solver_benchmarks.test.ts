@@ -182,13 +182,90 @@ test("difficulty U2: aggressive correction oscillates and scores far worse than 
 test("difficulty U3: do-nothing trips (not instantly), panic scores poorly, attentive survives", () => {
   const idle = runToEnd(createUnit(3, 1), (s) => s.demandPct);
   assert.equal(idle.tripped, true);
-  assert.ok(idle.tS > 30 && idle.tS < 100, `trip at ${idle.tS} s — hard, not instant death`);
+  assert.ok(idle.tS > 30 && idle.tS < 70, `trip at ${idle.tS} s — hard, not instant death`);
   let panicDem = 50;
   const panic = runToEnd(createUnit(3, 1), (s) => {
     if (Math.round(s.tS * 20) % 20 === 0) panicDem = s.pv > s.sp ? 100 : 0; // 1 s reaction
     return panicDem;
   });
-  const attentive = runToEnd(createUnit(3, 1), human(3, 3, 2));
+  const attentive = runToEnd(createUnit(3, 1), human(3, 4, 2));
   assert.equal(attentive.tripped, false);
   assert.ok(panic.score < attentive.score, `panic ${panic.score} vs attentive ${attentive.score}`);
+});
+
+test("M2 telemetry U1: inflow/outflow/net accumulation rates exposed and consistent", () => {
+  const s = createUnit(1, 1);
+  assert.ok(Math.abs((s.inflowRatePctPerS ?? -1) - 0.9) < 1e-9);
+  assert.ok(Math.abs((s.outflowRatePctPerS ?? -1) - 0.9) < 1e-9);
+  assert.ok(Math.abs(s.netAccumulationPctPerS ?? 1) < 1e-9);
+  for (let i = 0; i < 100; i++) stepUnit(s, 100, 0.05);
+  assert.ok((s.netAccumulationPctPerS ?? 0) > 1, "full inflow => positive accumulation");
+  assert.ok(
+    Math.abs((s.inflowRatePctPerS ?? 0) - (s.outflowRatePctPerS ?? 0) - (s.netAccumulationPctPerS ?? 0)) < 1e-12,
+  );
+  assert.equal(createUnit(2, 1).inflowRatePctPerS, null);
+});
+
+test("M2 telemetry U2: pipeProfilePct reflects the delay buffer, filling inlet -> outlet", () => {
+  const s = createUnit(2, 1);
+  assert.equal(s.pipeProfilePct?.length, 8);
+  assert.ok(s.pipeProfilePct?.every((v) => Math.abs(v - 44.444) < 0.01));
+  for (let i = 0; i < 40; i++) stepUnit(s, 100, 0.05); // 2 s of full heater
+  const p2 = s.pipeProfilePct ?? [];
+  assert.ok(p2[0] > 55, `inlet slice hot: ${p2[0]}`);
+  assert.ok(Math.abs(p2[7] - 44.444) < 0.01, `outlet slice untouched before delay: ${p2[7]}`);
+  for (let i = 0; i < 120; i++) stepUnit(s, 100, 0.05); // 8 s total > 6.5 s delay
+  const p8 = s.pipeProfilePct ?? [];
+  assert.ok(p8[7] > 55, `outlet slice now hot: ${p8[7]}`);
+  assert.ok(p8.every((v, i) => i === 0 || v <= p8[i - 1] + 1e-9), "profile monotone inlet->outlet");
+});
+
+test("M2 telemetry U3: CA/conversion/heat rates exposed, heatGen = heatRem at operating point", () => {
+  const s = createUnit(3, 1);
+  assert.ok(Math.abs((s.caMolPerL ?? -1) - 0.3571) < 1e-3);
+  assert.ok(Math.abs((s.conversionPct ?? -1) - 64.29) < 0.1);
+  assert.ok(Math.abs((s.heatGenKPerS ?? -1) - (s.heatRemKPerS ?? -2)) < 1e-9,
+    `gen ${s.heatGenKPerS} vs rem ${s.heatRemKPerS}`);
+  assert.ok((s.coolantHeatRemKPerS ?? 9) < (s.heatRemKPerS ?? 0), "coolant is part of total removal");
+  assert.equal(s.disturbanceActive, false);
+  for (let i = 0; i < 120; i++) stepUnit(s, 50, 0.05); // 6 s, feed hit at 5 s
+  assert.equal(s.disturbanceActive, true);
+});
+
+test("M2 first event at 4-5 s in every unit (benchmark seed)", () => {
+  const u1 = createUnit(1, 1);
+  for (let i = 0; i < 110; i++) stepUnit(u1, 30, 0.05); // 5.5 s
+  assert.equal(u1.sp, 58);
+  const u2 = createUnit(2, 1);
+  for (let i = 0; i < 110; i++) stepUnit(u2, u2.demandPct, 0.05);
+  assert.equal(u2.sp, 74);
+  const u3 = createUnit(3, 1);
+  for (let i = 0; i < 90; i++) stepUnit(u3, 50, 0.05); // 4.5 s
+  assert.equal(u3.disturbanceActive, false);
+  for (let i = 0; i < 20; i++) stepUnit(u3, 50, 0.05); // 5.5 s
+  assert.equal(u3.disturbanceActive, true);
+});
+
+test("M2 fresh seed varies disturbance timing and magnitude; seed 1 is benchmark", () => {
+  const onset = (seed: number): number => {
+    const s = createUnit(3, seed);
+    while (!s.disturbanceActive && s.tS < 30) stepUnit(s, 50, 0.05);
+    return s.tS;
+  };
+  assert.ok(Math.abs(onset(1) - 5) < 0.1, `benchmark onset ${onset(1)}`);
+  const onsets = [2, 3, 4, 5, 6].map(onset);
+  assert.ok(onsets.some((t) => Math.abs(t - 5) > 0.2), `fresh-seed onsets ${onsets}`);
+  assert.equal(onset(4), onset(4), "same seed => same timing");
+});
+
+test("M2 debrief metrics: valve travel, trip margin, overshoot, causal diagnosis", () => {
+  const s = runToEnd(createUnit(1, 1), () => 100);
+  assert.equal(s.tripped, true);
+  assert.ok(s.valveTravelPct > 60, `travel ${s.valveTravelPct}`);
+  assert.ok(s.closestTripMargin <= 0, "margin reaches <=0 at trip");
+  assert.ok(s.peakOvershoot > 30, `overshoot ${s.peakOvershoot}`);
+  assert.match(s.causalDiagnosis ?? "", /Overflow/);
+  const calm = createUnit(3, 1);
+  assert.equal(calm.causalDiagnosis, null, "no diagnosis before finish");
+  assert.ok(Math.abs(calm.closestTripMargin - 22) < 1e-9);
 });

@@ -146,6 +146,12 @@ export interface MpcState {
   /** Evaluations used by the most recent optimisation (bounded compute evidence). */
   lastEvalCount: number;
   lastCost: number;
+  /**
+   * Optimised prediction from the most recent stepMpc call: PV (K) at
+   * tS seconds ahead of the measurement, 0..horizonS inclusive.
+   * Empty until the first stepMpc call.
+   */
+  lastPredictedTrajectory: { tS: number; pv: number }[];
 }
 
 export function createMpc(cfg: MpcConfig, initialDemandPct = 50): MpcState {
@@ -162,6 +168,7 @@ export function createMpc(cfg: MpcConfig, initialDemandPct = 50): MpcState {
     lastDemandPct: clamp(initialDemandPct, 0, 100),
     lastEvalCount: 0,
     lastCost: Number.POSITIVE_INFINITY,
+    lastPredictedTrajectory: [],
   };
 }
 
@@ -188,10 +195,11 @@ export function stepMpc(mpc: MpcState, meas: MpcMeasurement): number {
   const stepsPerBlock = Math.max(1, Math.floor(steps / cfg.moveBlocks));
   let evals = 0;
 
-  const cost = (moves: number[]): number => {
-    evals++;
+  const cost = (moves: number[], record?: { tS: number; pv: number }[]): number => {
+    if (!record) evals++;
     let ca = meas.caMolPerL;
     let temp = meas.tempK;
+    if (record) record.push({ tS: 0, pv: temp });
     const act = createActuator(meas.actuator.stemPct);
     act.lagPct = [...meas.actuator.lagPct] as [number, number, number];
     let total = 0;
@@ -211,6 +219,7 @@ export function stepMpc(mpc: MpcState, meas: MpcMeasurement): number {
       );
       ca += cfg.predStepS * dCa2;
       temp += cfg.predStepS * dT2;
+      if (record) record.push({ tS: (i + 1) * cfg.predStepS, pv: temp });
       const err = temp - (cfg.previewSpK ? cfg.previewSpK(tAbs) : cfg.spK);
       total += err * err;
       // Safety constraint as a steep barrier inside the trip lines.
@@ -244,6 +253,11 @@ export function stepMpc(mpc: MpcState, meas: MpcMeasurement): number {
     }
   }
 
+  // One extra rollout of the optimised moves records the prediction the
+  // UI may display; it is not a candidate evaluation.
+  const trajectory: { tS: number; pv: number }[] = [];
+  cost(mpc.movesPct, trajectory);
+  mpc.lastPredictedTrajectory = trajectory;
   mpc.lastEvalCount = evals;
   mpc.lastCost = best;
   mpc.lastDemandPct = mpc.movesPct[0];

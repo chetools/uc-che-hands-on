@@ -45,6 +45,52 @@ export interface UnitState {
   tripLow: number;
   tripHigh: number;
   message: string;
+  /* --- M2 telemetry (additive; null where not applicable) --- */
+  /** U1 only: inflow rate, level-%/s. */
+  inflowRatePctPerS: number | null;
+  /** U1 only: outflow (disturbance) rate, level-%/s. */
+  outflowRatePctPerS: number | null;
+  /** U1 only: inflow - outflow = dh/dt, level-%/s. */
+  netAccumulationPctPerS: number | null;
+  /**
+   * U2 only: 8 slices of the plug-flow delay buffer, heater inlet ->
+   * sensor outlet, each the mean delayed stem % in that pipe section.
+   * Slice 0 is freshest (just heated), slice 7 is about to be sensed.
+   */
+  pipeProfilePct: number[] | null;
+  /** U3/U4 only: reactor concentration CA, mol/L. */
+  caMolPerL: number | null;
+  /** U3/U4 only: conversion of feed A, % (vs actual feed concentration). */
+  conversionPct: number | null;
+  /** U3/U4 only: reaction heat generation, K/s (= dTad*k*CA). */
+  heatGenKPerS: number | null;
+  /**
+   * U3/U4 only: total heat removal, K/s = coolant removal + sensible
+   * heat carried out by flow ((T-Tf)/tau_r). Equals heatGen at any
+   * thermal steady state.
+   */
+  heatRemKPerS: number | null;
+  /** U3/U4 only: coolant-only heat removal, K/s. */
+  coolantHeatRemKPerS: number | null;
+  /** True while the seeded disturbance deviates from its nominal value. */
+  disturbanceActive: boolean;
+  /**
+   * U4 MPC mode only: optimised 30 s prediction, {tS offset from now, pv K},
+   * refreshed each MPC step. Null in manual/PID modes and other units.
+   */
+  predictedTrajectory: { tS: number; pv: number }[] | null;
+  /* --- M2 run-debrief metrics (all units) --- */
+  /** Cumulative |stem movement| over the run, %-points. */
+  valveTravelPct: number;
+  /** Minimum distance from PV to the nearest trip so far, PV units. */
+  closestTripMargin: number;
+  /**
+   * Peak excursion beyond the target band so far, PV units:
+   * max(0, |pv-sp| - bandHalfWidth). 0 = never left the band.
+   */
+  peakOvershoot: number;
+  /** Deterministic cause summary; null until the run finishes/trips. */
+  causalDiagnosis: string | null;
   /** Internal solver state; UI reads only the fields above. */
   _s: Internal;
 }
@@ -66,6 +112,15 @@ interface Internal {
   mpc: MpcState | null;
   controlClockS: number;
   heldDemandPct: number;
+  // Debrief tracking
+  prevStemPct: number;
+  pvMin: number;
+  pvMax: number;
+  peakNetPctPerS: number;
+  minNetPctPerS: number;
+  errSignChanges: number;
+  prevErrSign: number;
+  outOfBandS: number;
 }
 
 const SUBSTEP_S = 0.05;
@@ -106,9 +161,9 @@ export const DESIGN = Object.freeze({
     tripHighPct: 100,
     spSchedule: Object.freeze([
       { tS: 0, value: 45 },
-      { tS: 10, value: 58 },
-      { tS: 48, value: 42 },
-      { tS: 70, value: 54 },
+      { tS: 5, value: 58 },
+      { tS: 43, value: 42 },
+      { tS: 65, value: 54 },
     ]),
     /** Seeded outflow steps: [time, min Δ, max Δ] relative to base. */
     outflowSteps: Object.freeze([
@@ -128,12 +183,17 @@ export const DESIGN = Object.freeze({
     /** Steady-state gain: Tss = ambient + gain·stem/100 + disturbance. */
     gainC: 90,
     bandHalfWidthC: 2,
-    tripLowC: 20,
+    /**
+     * No low trip: with the heater off the outlet only asymptotes to
+     * ambient (20 C) from above, so a low trip is unreachable. tripLow
+     * is -Infinity (no low bound); UI must not draw/promise one.
+     */
+    tripLowC: Number.NEGATIVE_INFINITY,
     tripHighC: 95,
     spSchedule: Object.freeze([
       { tS: 0, value: 60 },
-      { tS: 10, value: 74 },
-      { tS: 65, value: 62 },
+      { tS: 5, value: 74 },
+      { tS: 60, value: 62 },
     ]),
     /** Seeded inlet-temperature disturbance steps, °C added to Tss. */
     disturbanceSteps: Object.freeze([
@@ -168,13 +228,17 @@ export const DESIGN = Object.freeze({
     tripHighK: 382,
     spSchedule: Object.freeze([
       { tS: 0, value: 360 },
-      { tS: 60, value: 364 },
+      { tS: 55, value: 364 },
     ]),
-    /** Seeded feed-concentration factor offsets (1 = nominal). */
+    /**
+     * Seeded feed-concentration factor offsets (1 = nominal).
+     * M2 boss-fight tightening: first hit earlier (5 s) and larger
+     * (+0.13..+0.20 at 5 s, was +0.12..+0.20 at 20 s); later hits also larger.
+     */
     feedSteps: Object.freeze([
-      { tS: 20, minDelta: 0.12, maxDelta: 0.2 },
-      { tS: 55, minDelta: -0.18, maxDelta: -0.1 },
-      { tS: 90, minDelta: 0.06, maxDelta: 0.14 },
+      { tS: 5, minDelta: 0.13, maxDelta: 0.2 },
+      { tS: 50, minDelta: -0.19, maxDelta: -0.11 },
+      { tS: 85, minDelta: 0.06, maxDelta: 0.14 },
     ]),
     pid: Object.freeze({ kp: 3.5, ki: 0.045, kd: 2.0, biasPct: 50, reverse: true }),
     pidSampleS: 0.25,
@@ -204,7 +268,7 @@ export const UNIT_INFO: Record<
     briefing:
       "Two delays stack: the heater's actual power lags your slider (actuator lag, ~1.65 s mean), " +
       "then the heat takes 6.5 s to travel down the pipe before the sensor sees it. Correct, then wait — " +
-      "chasing the temperature will make it oscillate. Setpoint and inlet disturbances will move — holding still will not hold the band. Trips: above 95 °C or below 20 °C ends the run.",
+      "chasing the temperature will make it oscillate. Setpoint and inlet disturbances will move — holding still will not hold the band. Trip: above 95 °C ends the run. There is no low trip — a cold outlet costs score, not safety; heater action alone cannot pull it below 20 °C ambient.",
   },
   3: {
     title: "Unit 3 — The Runaway Reactor",
@@ -254,18 +318,33 @@ export function cstrDerivs(
 
 /* ---------------------------------------------------------------- create */
 
+/**
+ * Seed 1 is the benchmark schedule: nominal step times, seeded
+ * magnitudes. Any other seed deterministically varies BOTH magnitudes
+ * and step timing (first step +-1 s, later steps +-4 s, clamped >=3.5 s
+ * and kept in order) — a fresh-seed run is a genuinely different run,
+ * while same seed always reproduces exactly.
+ */
 function seededSchedule(
   seed: number,
   base: number,
   steps: readonly { tS: number; minDelta: number; maxDelta: number }[],
 ): { tS: number; value: number }[] {
   const rand = rng(seed);
+  let prevTS = 0;
   return [
     { tS: 0, value: base },
-    ...steps.map((s) => ({
-      tS: s.tS,
-      value: base + s.minDelta + rand() * (s.maxDelta - s.minDelta),
-    })),
+    ...steps.map((s, i) => {
+      const value = base + s.minDelta + rand() * (s.maxDelta - s.minDelta);
+      let tS = s.tS;
+      if (seed !== 1) {
+        const jitter = i === 0 ? 1 : 4;
+        tS = Math.max(3.5, prevTS + 1, s.tS + (rand() * 2 - 1) * jitter);
+        tS = Math.round(tS / SUBSTEP_S) * SUBSTEP_S;
+      }
+      prevTS = tS;
+      return { tS, value };
+    }),
   ];
 }
 
@@ -284,6 +363,14 @@ export function createUnit(unit: UnitId, seed = 1, mode = "manual"): UnitState {
     mpc: null,
     controlClockS: 0,
     heldDemandPct: 50,
+    prevStemPct: 50,
+    pvMin: 0,
+    pvMax: 0,
+    peakNetPctPerS: 0,
+    minNetPctPerS: 0,
+    errSignChanges: 0,
+    prevErrSign: 0,
+    outOfBandS: 0,
   };
 
   let durationS: number, pv: number, pvUnit: string;
@@ -347,10 +434,20 @@ export function createUnit(unit: UnitId, seed = 1, mode = "manual"): UnitState {
         },
         c.operatingStemPct,
       );
+      // Optimise once at t=0 so predictedTrajectory exists before start.
+      internal.heldDemandPct = stepMpc(internal.mpc, {
+        caMolPerL: internal.caMolPerL,
+        tempK: internal.tempK,
+        actuator: internal.actuator,
+        tS: 0,
+      });
     }
   }
+  internal.prevStemPct = internal.actuator.stemPct;
+  internal.pvMin = pv;
+  internal.pvMax = pv;
 
-  return {
+  const state: UnitState = {
     unit,
     tS: 0,
     durationS,
@@ -370,8 +467,93 @@ export function createUnit(unit: UnitId, seed = 1, mode = "manual"): UnitState {
     tripLow,
     tripHigh,
     message: UNIT_INFO[unit].briefing,
+    inflowRatePctPerS: null,
+    outflowRatePctPerS: null,
+    netAccumulationPctPerS: null,
+    pipeProfilePct: null,
+    caMolPerL: null,
+    conversionPct: null,
+    heatGenKPerS: null,
+    heatRemKPerS: null,
+    coolantHeatRemKPerS: null,
+    disturbanceActive: false,
+    predictedTrajectory: null,
+    valveTravelPct: 0,
+    closestTripMargin: Math.min(pv - tripLow, tripHigh - pv),
+    peakOvershoot: Math.max(0, Math.abs(pv - sp0) - bandHalf),
+    causalDiagnosis: null,
     _s: internal,
   };
+  refreshTelemetry(state);
+  return state;
+}
+
+/** Nominal (undisturbed) schedule value per unit. */
+function nominalDisturbance(unit: UnitId): number {
+  return unit === 1 ? DESIGN.unit1.outflowBasePctPerS : unit === 2 ? 0 : 1;
+}
+
+/** Recompute all M2 telemetry fields from current internal state. */
+function refreshTelemetry(state: UnitState): void {
+  const s = state._s;
+  const disturbance = scheduleAt(s.schedule, state.tS);
+  state.disturbanceActive = Math.abs(disturbance - nominalDisturbance(state.unit)) > 1e-12;
+
+  if (state.unit === 1) {
+    state.inflowRatePctPerS = DESIGN.unit1.inflowMaxPctPerS * (state.stemPct / 100);
+    state.outflowRatePctPerS = disturbance;
+    state.netAccumulationPctPerS = state.inflowRatePctPerS - disturbance;
+  } else if (state.unit === 2) {
+    // delayBuf[0] is oldest (about to reach the sensor); profile is
+    // ordered heater inlet (newest) -> sensor outlet (oldest).
+    const buf = s.delayBuf;
+    const slices: number[] = [];
+    for (let i = 0; i < 8; i++) {
+      const end = buf.length - Math.floor((i * buf.length) / 8);
+      const start = buf.length - Math.floor(((i + 1) * buf.length) / 8);
+      let sum = 0;
+      for (let j = start; j < end; j++) sum += buf[j];
+      slices.push(sum / Math.max(1, end - start));
+    }
+    state.pipeProfilePct = slices;
+  } else {
+    const c = DESIGN.cstr;
+    const k = cstrRateK(s.tempK);
+    state.caMolPerL = s.caMolPerL;
+    state.conversionPct = 100 * (1 - s.caMolPerL / (c.feedConcMolPerL * disturbance));
+    state.heatGenKPerS = c.deltaTAdKPerMolPerL * k * s.caMolPerL;
+    state.coolantHeatRemKPerS = c.betaPerS * (state.stemPct / 100) * (s.tempK - c.coolantTempK);
+    state.heatRemKPerS =
+      state.coolantHeatRemKPerS + (s.tempK - c.feedTempK) / c.residenceTimeS;
+    if (state.unit === 4 && state.mode === "mpc" && s.mpc) {
+      state.predictedTrajectory = s.mpc.lastPredictedTrajectory.map((pt) => ({ ...pt }));
+    }
+  }
+}
+
+/** Deterministic debrief diagnosis from recorded extremes. */
+function diagnose(state: UnitState): string {
+  const s = state._s;
+  const travel = Math.round(state.valveTravelPct);
+  if (state.tripped) {
+    if (state.unit === 1 && state.pv >= state.tripHigh)
+      return `Overflow: net accumulation stayed positive too long (peak net +${s.peakNetPctPerS.toFixed(2)} %/s, valve travel ${travel} %-points). The stem lags demand — brake before the level reaches the top.`;
+    if (state.unit === 1)
+      return `Ran dry: outflow beat inflow too long (peak net ${s.minNetPctPerS.toFixed(2)} %/s, valve travel ${travel} %-points). Open up earlier; the stem needs time to catch up.`;
+    if (state.unit === 2)
+      return `High-temperature trip at ${state.pv.toFixed(1)} °C: heat put in earlier arrived all at once. With 6.5 s of dead time, cut power before the sensor tells you to.`;
+    if (state.pv >= state.tripHigh)
+      return `Thermal runaway: generation outran removal (peak ${state.pv.toFixed(0)} K). Hotter reacts faster — coolant has to arrive before the temperature takes off, not after.`;
+    return `Quench: over-cooling killed the reaction (trough ${state.pv.toFixed(0)} K). Full coolant is not a safe default on this reactor.`;
+  }
+  const maxScore = state.durationS * SCORE_PTS_PER_S;
+  if (s.errSignChanges >= 6 && state.peakOvershoot > bandHalfWidth(state.unit))
+    return `Completed, but oscillated: error changed sign ${s.errSignChanges} times and peak excursion beyond the band was ${state.peakOvershoot.toFixed(1)} ${state.pvUnit}. Smaller moves, then wait for the lag.`;
+  if (state.score >= 0.8 * maxScore)
+    return `Clean run: ${Math.round(state.score)}/${maxScore} pts, closest approach to a trip ${state.closestTripMargin.toFixed(1)} ${state.pvUnit}, valve travel ${travel} %-points.`;
+  if (state.closestTripMargin < 2 * bandHalfWidth(state.unit))
+    return `Survived, but came within ${state.closestTripMargin.toFixed(1)} ${state.pvUnit} of a safety trip. Peak excursion beyond the band ${state.peakOvershoot.toFixed(1)} ${state.pvUnit}.`;
+  return `Completed: ${s.outOfBandS.toFixed(0)} s outside the band, peak excursion ${state.peakOvershoot.toFixed(1)} ${state.pvUnit} beyond it, valve travel ${travel} %-points. Anticipate the lag instead of chasing the PV.`;
 }
 
 /* ------------------------------------------------------------------ step */
@@ -470,14 +652,43 @@ function substep(state: UnitState, demandPct: number): void {
   state.inSpec = Math.abs(state.pv - state.sp) <= half;
   if (state.inSpec) state.score += SCORE_PTS_PER_S * h;
 
+  // Debrief tracking + telemetry.
+  state.valveTravelPct += Math.abs(stem - s.prevStemPct);
+  s.prevStemPct = stem;
+  s.pvMin = Math.min(s.pvMin, state.pv);
+  s.pvMax = Math.max(s.pvMax, state.pv);
+  state.closestTripMargin = Math.min(
+    state.closestTripMargin,
+    state.pv - state.tripLow,
+    state.tripHigh - state.pv,
+  );
+  state.peakOvershoot = Math.max(
+    state.peakOvershoot,
+    Math.abs(state.pv - state.sp) - half,
+    0,
+  );
+  if (!state.inSpec) s.outOfBandS += h;
+  const errSign = Math.sign(state.pv - state.sp);
+  if (errSign !== 0) {
+    if (s.prevErrSign !== 0 && errSign !== s.prevErrSign) s.errSignChanges++;
+    s.prevErrSign = errSign;
+  }
+  refreshTelemetry(state);
+  if (state.unit === 1 && state.netAccumulationPctPerS !== null) {
+    s.peakNetPctPerS = Math.max(s.peakNetPctPerS, state.netAccumulationPctPerS);
+    s.minNetPctPerS = Math.min(s.minNetPctPerS, state.netAccumulationPctPerS);
+  }
+
   if (state.pv >= state.tripHigh || state.pv <= state.tripLow) {
     state.tripped = true;
     state.finished = true;
     state.tripReason = tripReasonFor(state);
     state.message = state.tripReason;
+    state.causalDiagnosis = diagnose(state);
   } else if (state.tS >= state.durationS - 1e-9) {
     state.finished = true;
     state.message = "Run complete.";
+    state.causalDiagnosis = diagnose(state);
   } else {
     state.message = state.inSpec ? "In spec." : "Outside the target band.";
   }

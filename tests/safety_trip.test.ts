@@ -60,11 +60,19 @@ test("INV-04: trip is immediate at the crossing substep (no softening)", () => {
 
 test("score is time-in-spec at 10 pts/s and only accrues in band", () => {
   const s = createUnit(1, 1);
-  // Hold level at SP for 10 s (demand = initial stem, outflow = inflow).
-  for (let i = 0; i < 180; i++) stepUnit(s, 30, 0.05); // 9 s, before SP step at 10 s
-  assert.ok(Math.abs(s.score - 90) < 1e-9, `score ${s.score}`);
+  // Hold level at SP (demand = initial stem, outflow = inflow).
+  for (let i = 0; i < 80; i++) stepUnit(s, 30, 0.05); // 4 s, before SP step at 5 s
+  assert.ok(Math.abs(s.score - 40) < 1e-9, `score ${s.score}`);
   // Drive out of band: score must stop accruing.
   const before = s.score;
   for (let i = 0; i < 200; i++) stepUnit(s, 100, 0.05);
   assert.ok(s.score - before < 30, `accrued ${s.score - before} while leaving band`);
+});
+
+test("M2 U2: no low trip — heater off asymptotes to ambient, never trips low", () => {
+  const s = createUnit(2, 1);
+  assert.equal(s.tripLow, Number.NEGATIVE_INFINITY);
+  while (!s.finished) stepUnit(s, 0, 0.05);
+  assert.equal(s.tripped, false);
+  assert.ok(s.pv < 40, `PV ${s.pv} falls toward ambient (disturbance may push below it), no low trip`);
 });
