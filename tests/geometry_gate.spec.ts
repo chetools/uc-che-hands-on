@@ -20,7 +20,7 @@ test("REG-GEO-001 trace colours exact: You blue, PID teal, MPC purple, SP slate"
   // Ghosts solid 2.4px in driver colours, colour-matched dots/labels.
   assert.match(app, /isPid \? PID_TEAL : MPC_PURPLE, 2\.4, \[\],/);
   assert.match(app, /ctx\.fillStyle = isPid \? PID_TEAL : MPC_PURPLE;/);
-  assert.match(app, /haloText\("You",/);
+  assert.match(app, /text: "You", colour: YOU_BLUE/); // r6 unified sorted label pass
   // MPC predicted path purple 2.4 + translucent horizon fan.
   assert.match(app, /trace\(pts, MPC_PURPLE, 2\.4, \[7, 4\], 0\.95\);/);
   assert.match(app, /ctx\.fillStyle = MPC_PURPLE; ctx\.globalAlpha = 0\.14;/);

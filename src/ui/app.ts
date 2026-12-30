@@ -7,6 +7,7 @@
 import { createUnit, stepUnit, UNIT_INFO, DESIGN } from "../solver/units.ts";
 import type { UnitId, UnitState } from "../solver/units.ts";
 import { createLocalSync } from "../sync/classroomSync.ts";
+import { sortTraceLabels } from "./traceLabels.ts";
 
 type Phase = "idle" | "running" | "paused" | "finished";
 interface Point { t: number; pv: number; sp: number; demand: number; stem: number }
@@ -59,7 +60,7 @@ const DRAWER: Record<UnitId, string> = {
   1: "Under the hood: dh/dt = inflow − outflow (accumulation). Inflow = 3.0 %/s × stem/100 (inflow gain 0.030 %/s per stem-%; stem 30 % ⇒ 0.90 %/s). Outflow is level-independent (no sqrt(h) term — a pumped/controlled outflow, not gravity drain): base 0.90 %/s with seeded outflow steps in the ranges +0.20…+0.38, −0.30…−0.15 and +0.08…+0.22 %/s (exact times/magnitudes are not shown; opening this drawer once running reclassifies a scored attempt as practice); the mimic shows the live disturbance magnitude Δout. Demand reaches the stem through three 0.55 s lags + 10 %/s slew (mean lag 1.65 s). SP schedule 45→58 % at 5 s →42 % at 43 s →54 % at 65 s (future band outlined on the chart — schedule known to you). Band = setpoint ±3 %; trips 0 % / 100 %." + OBJECTIVE + parText(1, 900) + PRACTICE_TEXT,
   2: "Under the hood: plug-flow transport dead time θ = 6.5 s feeding a first-order lag τ = 18 s: τ·dT/dt = Tss − T, Tss = 20 + 90 × power/100 + disturbance (°C). Inlet/ambient temperature 20 °C; heater gain 90 °C at full power = 0.9 °C per heater-% (44.4 % holds 60 °C). Seeded inlet disturbances in the ranges +2…+4 °C and −4…−2 °C (exact times/magnitudes not shown); the mimic shows the live magnitude Δinlet. Delay accounting: heater actuator lag ~1.65 s mean sits before the pipe; the 6.5 s transport dead time is pipe only — total ~8.15 s before the sensor first responds. Holding 74 °C needs (74−20)/0.9 = 60 % power at steady state (before disturbances). SP schedule 60→74 °C at 5 s →62 °C at 60 s (future band outlined — known to you). Band ±2 °C. No low trip — heater off cools toward 20 °C ambient; only high trip 95 °C ends run (cold costs score, not safety). Pipe slices show the real delay buffer, heater inlet → sensor; slice colour is the heater power in transit." + OBJECTIVE + parText(2, 1200) + PRACTICE_TEXT,
   3: "Under the hood: coupled CSTR ODEs dCA/dt = (CAf·f − CA)/τr − k(T)·CA and dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), with k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K (k(360 K) = 0.03 /s), ΔTad = 150 K·L/mol, τr = 60 s, CAf = 1.0 mol/L, Tf = 320 K, Tc = 300 K, β = 0.031349 /s scaled linearly by stem/100 (stem 50 % ⇒ β/2). Actuator: demand → three 0.55 s lags → 10 %/s stem slew, clamp 0–100 %. Operating point 360 K, CA = 0.357 mol/L, stem 50 % is open-loop unstable (eigenvalue +0.026 /s). Conversion is vs the actual disturbed feed: conv = 1 − CA/(CAf·f), so a feed step moves conversion even before CA responds. Seeded feed factor f steps in the ranges +0.13…+0.20, −0.19…−0.11 and +0.06…+0.14 (exact times/magnitudes not shown); mimic shows live Δf. SP 360→364 K at 55 s (future band outlined — known to you). GEN = ΔTad·k·CA (K/s). REM bar is split: jacket cooling β·(stem/100)·(T−Tc) plus feed sensible heat (T−Tf)/τr carried out by flow; GEN = REM means dT/dt ≈ 0. Band ±3 K; trips 382 K runaway / 338 K quench." + OBJECTIVE + parText(3, 1200) + PRACTICE_TEXT,
-  4: "Under the hood: same CSTR ODEs as Unit 3 — dCA/dt = (CAf·f − CA)/τr − k(T)·CA, dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K, ΔTad = 150 K·L/mol, τr = 60 s, Tf = 320 K, Tc = 300 K, β = 0.031349 /s × stem/100, actuator three 0.55 s lags + 10 %/s slew. Conversion vs actual disturbed feed CAf·f. REM = jacket cooling + feed sensible heat (split bar). \nWho sees what: human sees T, CA, GEN/REM, disturbance flag + live magnitude, SP schedule; PID sees temperature error only; MPC sees exact model + CA/T/actuator state + feed preview. \nRules: finish a Stage 1 run you drive to unlock Stage 2; a PID-drive run is a demonstration and does not unlock; the MPC predicted path is shown only while the MPC drives, never during your run. \nPID reproducibility: u = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), sample 0.25 s, derivative on measurement through a first-order filter τf = 1.0 s (a = dt/(τf+dt), no setpoint kick), initial integral 0, bias 50 %, derivative filter initialised 0; anti-windup = conditional integration (freeze while saturated and error drives deeper) + integral clamp |integral| ≤ 100/|Ki| ≈ 2222 K·s. \nMPC reproducibility: 30 s horizon, 0.5 s RK2 prediction steps, 6 move blocks of 5 s, re-optimised every 1 s by deterministic coordinate descent (step sizes 20/10/5/2.5/1.25 %, warm-started, ≤61 evaluations); cost per step = err² + 40·max(0,|err|−2)² + 500·(barrier excess beyond trip∓4 K)², plus move suppression 0.002·Δmove²; no terminal cost; demand constrained 0–100 %; prediction includes actuator lag/slew; perfect measurement (exact CA, T, actuator state), exact model (prediction = plant equations), zero compute delay (optimised demand applies in the same 1 s interval). \nFeed preview: an analyzer measuring feed concentration upstream with transport time ≥ the 30 s horizon, so the MPC knows the exact future feed factor f(t) and SP schedule over the full horizon; you and the PID get no preview. \nBenchmark traces reveal only to elapsed time; pace chips show score-so-far, final scores at finish. \nScoring objective: your score is time-in-band only (10 pts/s) minus 100 if you trip (floored at 0), valve travel/overshoot reported unscored; the MPC minimises temperature error + move penalty — not the identical objective — while the PID is tuned for tracking, so neither opponent optimises your exact score." + parText(4, 1200) + PRACTICE_TEXT,
+  4: "Under the hood: same CSTR ODEs as Unit 3 — dCA/dt = (CAf·f − CA)/τr − k(T)·CA, dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K, ΔTad = 150 K·L/mol, τr = 60 s, Tf = 320 K, Tc = 300 K, β = 0.031349 /s × stem/100, actuator three 0.55 s lags + 10 %/s slew. Conversion vs actual disturbed feed CAf·f. REM = jacket cooling + feed sensible heat (split bar). \nWho sees what: human sees T, CA, GEN/REM, disturbance flag + live magnitude, SP schedule; PID sees temperature error only; MPC sees exact model + CA/T/actuator state + feed preview. \nRules: finish a Stage 1 run you drive to unlock Stage 2; a PID-drive run is a demonstration and does not unlock; the MPC predicted path is shown only while the MPC drives, never during your run. \nPID reproducibility: u = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP, Kp 8 %/K, Ki 0.5 %/(K·s) (τI = Kp/Ki = 16 s), Kd 4 %/(K/s), sample 0.25 s, derivative on measurement through a first-order filter τf = 1.0 s (a = dt/(τf+dt), no setpoint kick), initial integral 0, bias 50 %, derivative filter initialised 0; anti-windup = conditional integration (freeze while saturated and error drives deeper) + integral clamp |integral| ≤ 100/|Ki| = 200 K·s. \nMPC reproducibility: 30 s horizon, 0.5 s RK2 prediction steps, 6 move blocks of 5 s, re-optimised every 1 s by deterministic coordinate descent (step sizes 20/10/5/2.5/1.25 %, warm-started, ≤61 evaluations); cost per step = err² + 40·max(0,|err|−2)² + 500·(barrier excess beyond trip∓4 K)², plus move suppression 0.002·Δmove²; no terminal cost; demand constrained 0–100 %; prediction includes actuator lag/slew; perfect measurement (exact CA, T, actuator state), exact model (prediction = plant equations), zero compute delay (optimised demand applies in the same 1 s interval). \nFeed preview: an analyzer measuring feed concentration upstream with transport time ≥ the 30 s horizon, so the MPC knows the exact future feed factor f(t) and SP schedule over the full horizon; you and the PID get no preview. \nBenchmark traces reveal only to elapsed time; pace chips show score-so-far, final scores at finish. \nScoring objective: your score is time-in-band only (10 pts/s) minus 100 if you trip (floored at 0), valve travel/overshoot reported unscored; the MPC minimises temperature error + move penalty — not the identical objective — while the PID is tuned for tracking, so neither opponent optimises your exact score." + parText(4, 1200) + PRACTICE_TEXT,
 };
 
 /* Web Audio cues: created only after a user gesture, headless-safe. */
@@ -631,10 +632,10 @@ function drawChart(): void {
   // Ghost benchmarks (Unit 4): PID teal, MPC purple, solid 2.4px;
   // revealed only to elapsed time. During the
   // run: revealed only up to elapsed time. After finish: full trace.
-  // End labels sit on the outer side of each trace (upper trace labelled
-  // above, lower below) with a white halo, inset from the right edge —
-  // fixed labelling: PID ends higher (364.7 K) than MPC (363.3 K), so
-  // labelling PID below / MPC above made the labels cross and read swapped.
+  // Live end labels (You/PID/MPC) are placed in ONE pass after the PV
+  // trace: sorted strictly by live screen y with >=14 px separation
+  // (sortTraceLabels), so a label can never cross/read as another trace.
+  const liveLabels: { id: string; text: string; colour: string; t: number; pv: number }[] = [];
   if (unit === 4) {
     const revealT = phase === "finished" ? dur : finite(state.tS);
     const drawn = ensureGhosts()
@@ -655,27 +656,17 @@ function drawChart(): void {
       ctx.beginPath(); ctx.arc(x(endPt.t), y(endPt.pv), 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = WHITE; ctx.lineWidth = 1.8; ctx.stroke();
     }
-    const ends = drawn.map(({ ghost, pts }) => ({ ghost, end: pts[pts.length - 1] }));
-    const upper = ends.length === 2
-      ? (ends[0].end.pv >= ends[1].end.pv ? ends[0].ghost.mode : ends[1].ghost.mode)
-      : null;
-    ctx.font = "700 11px Inter, system-ui, sans-serif";
-    // Ghost labels from 5 s elapsed, at the trace end with a leader dot,
-    // so the opponent is visibly racing almost immediately.
-    const showGhostLabels = phase === "finished" || finite(state.tS) >= 5;
-    for (const { ghost, end } of showGhostLabels ? ends : []) {
-      const isPid = ghost.mode === "pid";
-      const above = ghost.mode === upper;
-      const labelText = isPid ? "PID benchmark" : "MPC benchmark";
-      ctx.fillStyle = isPid ? PID_TEAL : MPC_PURPLE;
-      ctx.beginPath(); ctx.arc(x(end.t), y(end.pv), 3.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
-      const nearStart = end.t < dur / 2;
-      ctx.textAlign = nearStart ? "left" : "right";
-      haloText(labelText,
-        nearStart ? x(end.t) + 10 : Math.min(x(end.t) - 8, PAD_L + plotW - 10),
-        clamp(y(end.pv) + (above ? -9 : 17), padT + 12, padT + plotH - 4),
-        isPid ? PID_TEAL : MPC_PURPLE);
+    // Ghost labels from 5 s elapsed so the opponent is visibly racing.
+    if (phase === "finished" || finite(state.tS) >= 5) {
+      for (const { ghost, pts } of drawn) {
+        const end = pts[pts.length - 1];
+        liveLabels.push({
+          id: ghost.mode,
+          text: ghost.mode === "pid" ? "PID benchmark" : "MPC benchmark",
+          colour: ghost.mode === "pid" ? PID_TEAL : MPC_PURPLE,
+          t: end.t, pv: end.pv,
+        });
+      }
     }
   }
   // MPC predicted path: 30 s ahead from the feed analyzer + model.
@@ -719,18 +710,9 @@ function drawChart(): void {
   ctx.fillStyle = SP_SLATE;
   ctx.beginPath(); ctx.arc(x(elapsedT), y(state.sp), 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.font = "800 11px Inter, system-ui, sans-serif";
-  ctx.textAlign = "left";
-  // Floating "SP" suppressed when it would strike a schedule value
-  // label ("SP 45" at the origin): one SP label per position, never two.
-  const spFloatX = Math.min(x(elapsedT) + 10, PAD_L + plotW - 26);
-  const spFloatY = clamp(y(state.sp) - halfBandPx - 7, padT + 12, padT + plotH - 4);
-  const spLabelClash = sched.some((step) => {
-    const lx = clamp(x(step.tS) + 5, PAD_L + 4, PAD_L + plotW - 46);
-    const ly = clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4);
-    return Math.abs(spFloatX - lx) < 52 && Math.abs(spFloatY - ly) < 15;
-  });
-  if (!spLabelClash) haloText("SP", spFloatX, spFloatY, SP_SLATE);
+  // No moving SP cursor label (r6): the schedule step labels (SP 360 /
+  // SP 364) plus the legend identify the slate line; a cursor label
+  // only collided with the live trace labels.
   // PV trace: in-scale solid; beyond the axis it continues as a hatched
   // crimson edge line (never a flat steady-looking clamp at the frame).
   ctx.save();
@@ -758,10 +740,34 @@ function drawChart(): void {
     ctx.beginPath(); ctx.arc(x(last.t), y(last.pv), 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.stroke();
     if (unit === 4 && last.t >= 2 && !(last.pv > hi || last.pv < lo)) {
+      liveLabels.push({ id: "you", text: "You", colour: YOU_BLUE, t: last.t, pv: last.pv });
+    }
+    // Unified live-label pass: strict y-order, >=14 px separation,
+    // leader tick back to the trace dot when displaced >4 px.
+    if (liveLabels.length) {
+      const placed = sortTraceLabels(
+        liveLabels.map((l) => ({ id: l.id, y: y(l.pv) })),
+        padT + 12, padT + plotH - 4, 14,
+      );
       ctx.font = "800 11px Inter, system-ui, sans-serif";
-      ctx.textAlign = "left";
-      haloText("You", clamp(x(last.t) + 9, PAD_L + 4, PAD_L + plotW - 34),
-        clamp(y(last.pv) - 9, padT + 12, padT + plotH - 4), YOU_BLUE);
+      for (const pl of placed) {
+        const l = liveLabels.find((v) => v.id === pl.id) as typeof liveLabels[number];
+        const nearStart = l.t < dur / 2;
+        const labelX = nearStart
+          ? Math.min(x(l.t) + 10, PAD_L + plotW - 96)
+          : Math.min(x(l.t) - 8, PAD_L + plotW - 10);
+        if (pl.displaced) {
+          ctx.save();
+          ctx.strokeStyle = l.colour; ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(x(l.t), y(l.pv));
+          ctx.lineTo(nearStart ? labelX - 3 : labelX + 3, pl.labelY - 4);
+          ctx.stroke();
+          ctx.restore();
+        }
+        ctx.textAlign = nearStart ? "left" : "right";
+        haloText(l.text, labelX, pl.labelY, l.colour);
+      }
     }
     // Trace clipping indicator: PV beyond the axis gets an edge arrow
     // with its true value; the time axis always spans the full duration.

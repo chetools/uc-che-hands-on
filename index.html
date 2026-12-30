@@ -70,7 +70,7 @@
           <span class="disclosure-detail">Rules: finish a Stage 1 run <em>you drive</em> to unlock Stage 2 vs MPC; a PID-drive run is a demonstration and does not unlock Stage 2.<br>
           MPC predicted path: shown only while the MPC drives — never during your run.<br>
           PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP (coolant demand rises as temperature rises).<br>
-          PID gains: Kp 3.5 %/K · Ki 0.045 %/(K·s) · Kd 2.0 %/(K/s) · sample 0.25 s.<br>
+          PID gains: Kp 8 %/K · Ki 0.5 %/(K·s) (τI 16 s) · Kd 4 %/(K/s) · sample 0.25 s.<br>
           PID anti-windup: conditional integration + integral clamp (detail below); derivative on measurement, filter τf = 1.0 s.<br>
           MPC: 30 s horizon · re-optimised every 1 s · demand 0–100% · move penalty 0.002·Δmove².<br>
           Preview extent: the feed analyzer previews feed disturbances over the full 30 s horizon.<br>

@@ -36,6 +36,18 @@ export interface PidConfig {
   derivFilterTauS?: number;
 }
 
+/**
+ * Unit 4 CSTR PID tuning (r6 Priority #0 pedagogy retune): Kp 8 %/K,
+ * tau_I = Kp/Ki = 16 s, Kd 4 %/(K/s). The previous Ki 0.045 (tau_I ~78 s)
+ * left a long offset after each feed step (PID ~706/1200, ~49 s out of
+ * band); this tuning rejects each feed disturbance back into the +-3 K
+ * band promptly (never trips, seeds 1/2/3/7) while the preview MPC
+ * still wins on every seed. Anti-windup unchanged.
+ */
+export const CSTR_PID_CONFIG: PidConfig = Object.freeze({
+  kp: 8, ki: 0.5, kd: 4, biasPct: 50, reverse: true,
+});
+
 export interface PidState {
   cfg: Required<PidConfig>;
   integral: number; // integral of signed error, PV·s

@@ -17,6 +17,7 @@ import {
 } from "./actuator.ts";
 import {
   createPid,
+  CSTR_PID_CONFIG,
   stepPid,
   createMpc,
   stepMpc,
@@ -251,7 +252,7 @@ export const DESIGN = Object.freeze({
       { tS: 50, minDelta: -0.19, maxDelta: -0.11 },
       { tS: 85, minDelta: 0.06, maxDelta: 0.14 },
     ]),
-    pid: Object.freeze({ kp: 3.5, ki: 0.045, kd: 2.0, biasPct: 50, reverse: true }),
+    pid: CSTR_PID_CONFIG,
     pidSampleS: 0.25,
     mpcControlIntervalS: 1.0,
     mpcHorizonS: 30,

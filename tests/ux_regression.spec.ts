@@ -751,8 +751,8 @@ test("REG-UC-124 header SCORE below stripe, U4 title shortened clear of KPI", ()
 });
 test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped", () => {
   assert.match(uiAll, /#trend-panel \{ padding-bottom: 12px; \}/);
-  assert.match(uiAll, /const spLabelClash = sched\.some/);
-  assert.match(uiAll, /if \(!spLabelClash\) haloText\("SP", spFloatX, spFloatY, SP_SLATE\);/);
+  // r6 superseded: moving SP cursor label removed entirely (REG-UC-142).
+  assert.ok(!uiAll.includes('haloText("SP"'));
   assert.match(uiAll, /id="m-slice-scale-high" x="172" y="268"/);
 });
 test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
@@ -850,4 +850,16 @@ test("REG-UC-140 scorecard compacted for host-font MV clearance", () => {
   assert.match(uiAll, /#scorecard-rows > div \{\n    flex-wrap: nowrap; gap: 8px; font-size: 10\.5px; line-height: 1\.15;\n    padding: 0;/);
   assert.match(uiAll, /#scorecard-diagnosis \{ font-size: 10\.5px; line-height: 1\.2; margin: 3px 0; \}/);
   assert.match(uiAll, /gross − \$\{penaltyPts\} trip penalty =/);
+});
+test("REG-UC-141 PID retune Kp8/Ki0.5/Kd4 synced solver+drawer", () => {
+  const controllers = read("src/solver/controllers.ts");
+  assert.match(controllers, /CSTR_PID_CONFIG: PidConfig = Object\.freeze\(\{\n  kp: 8, ki: 0\.5, kd: 4, biasPct: 50, reverse: true,/);
+  assert.match(uiAll, /Kp 8 %\/K, Ki 0\.5 %\/\(K·s\) \(τI = Kp\/Ki = 16 s\), Kd 4 %\/\(K\/s\)/);
+  assert.ok(!uiAll.includes("Kp 3.5"), "stale PID gains gone from UI");
+});
+test("REG-UC-142 live trace labels y-sorted, no moving SP label", () => {
+  assert.ok(!uiAll.includes('haloText("SP"'), "moving SP cursor label removed");
+  assert.match(uiAll, /sortTraceLabels\(/);
+  assert.match(uiAll, /padT \+ 12, padT \+ plotH - 4, 14/);
+  assert.match(uiAll, /pl\.displaced/);
 });

@@ -1581,6 +1581,28 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-140"
+    },
+    {
+      "id": "UC-141",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Unit 4 PID tau_I ~78s (Ki 0.045) left long offset after feed steps (~706/1200, ~49s out of band) teaching weak feedback: retuned Kp8/Ki0.5 (tau_I 16s)/Kd4 in controllers.ts CSTR_PID_CONFIG, drawer/index/DESIGN-BASIS synced; PID 1150/1152/1145/1159 seeds 1/2/3/7, 0 trips, MPC 1200 still wins, naive constant trips ~140",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-141"
+    },
+    {
+      "id": "UC-142",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Live You/PID/MPC end labels placed independently could cross/read swapped and moving SP cursor label collided: SP cursor label removed, unified label pass sorted strictly by live y via pure sortTraceLabels with >=14px separation and leader tick when displaced >4px",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-142"
     }
   ]
 }

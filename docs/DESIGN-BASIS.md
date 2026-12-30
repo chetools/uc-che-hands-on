@@ -68,7 +68,7 @@ dT/dt  = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc)
 ## Unit 4 controllers (same CSTR, same seed/disturbances)
 
 - **PID** (`controllers.ts`): reverse-acting (hot ⇒ more coolant),
-  Kp = 3.5 %/K, Ki = 0.045 %/(K·s), Kd = 2.0 %/(K/s), bias 50%,
+  Kp = 8 %/K, Ki = 0.5 %/(K·s) (τI = Kp/Ki = 16 s), Kd = 4 %/(K/s), bias 50%,
   derivative on measurement (filtered, τf = 1 s; SP step = no kick),
   anti-windup by conditional integration + integral clamp, sampled 0.25 s.
 - **MPC**: receding-horizon optimisation every 1.0 s over a 30 s horizon
@@ -98,7 +98,7 @@ These are calibration probes, not student predictions.
 | U3 panic bang-bang (1 s) | 663/1200 | survives, poor score |
 | U3 attentive human P (Kp 4) | 877/1200 | survives |
 | U4 human P (Kp 4, seed 1) | 877/1200 | |
-| U4 PID (seeds 1/2/3/7) | 706/715/704/1039 | stabilises, never trips |
+| U4 PID (seeds 1/2/3/7) | 1150/1152/1145/1159 | r6 retune Kp8/Ki0.5/Kd4: rejects each feed step back into band, never trips, ~5 s out of band |
 | U4 MPC (seeds 1/2/3/7) | 1200/1200/1200/1200 | ≥ PID on every seed tested |
 
 ## Tests
