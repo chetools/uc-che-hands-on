@@ -6,8 +6,13 @@ Serves the repo root over HTTP, drives the student UI in Chromium:
     unit switcher, click Start, wait for data-calc-status="ready", settle,
     screenshot; assert no "NaN" in body text and no console/page errors.
   Role 1b (non-blocking, reported): rapid slider drag min/max x20, keyboard
-    extremes, unit backtrack 1->4->1, pause/resume; after each probe assert
+    extremes, unit backtrack 1->4->1, pause/resume, keyboard arrow nudge,
+    4x speed toggle, drawer toggle, seed toggle; after each probe assert
     no NaN, no new page errors, score/timer readouts finite.
+  Role 1c states (non-blocking captures, 1280x720): per unit idle + t=6s
+    (at 4x), plus mid-disturbance, near-trip (demand driven to push PV
+    toward a trip) and debrief/scorecard states; chart height >=200px
+    with drawer collapsed is asserted in the report.
 
 Writes harness/captures/report.json + contact-sheet.html (+ PNGs).
 Exit code is non-zero only on Role 1a failures.
@@ -126,7 +131,7 @@ def finite_readouts(page) -> dict:
           const out = {};
           const els = document.querySelectorAll(
             '[data-testid*="score" i], [data-testid*="timer" i], [data-testid*="time" i], [id*="score" i], [id*="timer" i]');
-          els.forEach(el => { out[el.getAttribute('data-testid') || el.id] = el.innerText; });
+          els.forEach(el => { if (el.offsetParent !== null || el.getClientRects().length) out[el.getAttribute('data-testid') || el.id] = el.innerText; });
           return out;
         }"""
     )
@@ -285,8 +290,163 @@ def role1b(browser, base_url: str) -> dict:
         probes.append({"name": "pause_resume", "ok": False,
                        "detail": f"{type(exc).__name__}: {exc}"})
 
+    # 5. Keyboard arrow nudge changes demand.
+    snap = watch.snapshot()
+    try:
+        click_first(page, unit_selectors(1))
+        page.wait_for_timeout(300)
+        slider = page.locator('input[type="range"]').first
+        slider.focus()
+        before = page.locator("#demand-value").inner_text()
+        for _ in range(5):
+            page.keyboard.press("ArrowRight")
+            page.wait_for_timeout(60)
+        after = page.locator("#demand-value").inner_text()
+        if before == after:
+            raise RuntimeError(f"demand unchanged by arrows: {before} -> {after}")
+        probes.append(probe_result(page, watch, snap, "keyboard_arrow_nudge",
+                                   f"{before} -> {after}"))
+    except Exception as exc:
+        probes.append({"name": "keyboard_arrow_nudge", "ok": False,
+                       "detail": f"{type(exc).__name__}: {exc}"})
+
+    # 6. Playback speed toggle reaches 4x.
+    snap = watch.snapshot()
+    try:
+        if not _set_speed_4x(page):
+            raise RuntimeError("speed toggle never reached 4x")
+        probes.append(probe_result(page, watch, snap, "speed_4x_toggle"))
+    except Exception as exc:
+        probes.append({"name": "speed_4x_toggle", "ok": False,
+                       "detail": f"{type(exc).__name__}: {exc}"})
+
+    # 7. Drawer toggle opens/closes (collapsed by default).
+    snap = watch.snapshot()
+    try:
+        if page.locator("#drawer").is_visible():
+            raise RuntimeError("drawer not collapsed by default")
+        page.locator("#btn-drawer").click()
+        page.wait_for_timeout(200)
+        if not page.locator("#drawer").is_visible():
+            raise RuntimeError("drawer did not open")
+        if page.locator("#btn-drawer").get_attribute("aria-expanded") != "true":
+            raise RuntimeError("drawer aria-expanded not true when open")
+        page.locator("#btn-drawer").click()
+        page.wait_for_timeout(200)
+        probes.append(probe_result(page, watch, snap, "drawer_toggle"))
+    except Exception as exc:
+        probes.append({"name": "drawer_toggle", "ok": False,
+                       "detail": f"{type(exc).__name__}: {exc}"})
+
+    # 8. Seed toggle benchmark -> fresh (seed shown) -> benchmark.
+    snap = watch.snapshot()
+    try:
+        page.locator("#btn-seed").click()
+        page.wait_for_timeout(300)
+        fresh = page.locator("#btn-seed").inner_text()
+        if "Fresh seed #" not in fresh:
+            raise RuntimeError(f"fresh seed not shown: {fresh}")
+        page.locator("#btn-seed").click()
+        page.wait_for_timeout(300)
+        probes.append(probe_result(page, watch, snap, "seed_toggle", fresh))
+    except Exception as exc:
+        probes.append({"name": "seed_toggle", "ok": False,
+                       "detail": f"{type(exc).__name__}: {exc}"})
+
     context.close()
     return {"passed": all(p["ok"] for p in probes), "probes": probes}
+
+
+
+def _set_speed_4x(page):
+    for _ in range(3):
+        text = page.locator("#btn-speed").inner_text()
+        if "4" in text:
+            return True
+        page.locator("#btn-speed").click()
+        page.wait_for_timeout(120)
+    return "4" in page.locator("#btn-speed").inner_text()
+
+
+def _drive_slider(page, pct):
+    slider = page.locator('input[type="range"]').first
+    slider.focus()
+    page.keyboard.press("End" if pct >= 100 else "Home")
+    page.wait_for_timeout(150)
+
+
+def role1c_states(browser, base_url: str) -> dict:
+    """M2 state captures at 1280x720. Non-blocking; failures reported."""
+    failures, captures = [], []
+    context = browser.new_context(viewport={"width": 1280, "height": 720})
+    page = context.new_page()
+    watch = PageWatch(page)
+
+    def shot(name):
+        if has_nan(page):
+            failures.append(f"{name}: 'NaN' present in body text")
+        path = CAPTURES / f"{name}.png"
+        page.screenshot(path=str(path))
+        captures.append({"state": name, "file": path.name})
+
+    try:
+        for unit in UNITS:
+            page.goto(base_url, wait_until="load", timeout=15000)
+            click_first(page, unit_selectors(unit))
+            wait_ready(page)
+            page.wait_for_timeout(400)
+            box = page.locator("#chart").bounding_box()
+            if not box or box["height"] < 200:
+                failures.append(
+                    f"unit{unit}-idle: chart height {box['height'] if box else None} < 200px")
+            shot(f"unit{unit}-idle-1280x720")
+            _set_speed_4x(page)
+            click_first(page, start_selectors())
+            page.wait_for_timeout(1600)  # ~6.4s sim at 4x
+            shot(f"unit{unit}-t6s-1280x720")
+
+        # Mid-disturbance (Unit 1 outflow step) + near-trip + debrief.
+        page.goto(base_url, wait_until="load", timeout=15000)
+        click_first(page, unit_selectors(1))
+        wait_ready(page)
+        _set_speed_4x(page)
+        click_first(page, start_selectors())
+        for _ in range(40):  # poll disturbance lamp, ~10s real = 40s sim
+            opacity = page.evaluate(
+                "() => { const el = document.getElementById('m-disturbance');"
+                " return el ? el.getAttribute('opacity') : null; }")
+            if opacity == "1":
+                break
+            page.wait_for_timeout(250)
+        shot("unit1-mid-disturbance-1280x720")
+        _drive_slider(page, 100)  # overflow direction
+        page.wait_for_timeout(2500)
+        shot("unit1-near-trip-1280x720")
+        for _ in range(40):  # run to trip/finish, scorecard appears
+            if page.locator("#scorecard").is_visible():
+                break
+            page.wait_for_timeout(500)
+        if not page.locator("#scorecard").is_visible():
+            failures.append("unit1-debrief: scorecard never became visible")
+        shot("unit1-debrief-scorecard-1280x720")
+
+        # Unit 4 near-trip in manual (coolant shut -> runaway direction).
+        page.goto(base_url, wait_until="load", timeout=15000)
+        click_first(page, unit_selectors(4))
+        wait_ready(page)
+        _set_speed_4x(page)
+        click_first(page, start_selectors())
+        _drive_slider(page, 0)
+        page.wait_for_timeout(3000)
+        shot("unit4-near-trip-1280x720")
+    except Exception as exc:
+        failures.append(f"states: {type(exc).__name__}: {exc}")
+    errs = watch.new_errors((0, 0))
+    for kind, msgs in errs.items():
+        for m in msgs:
+            failures.append(f"states: {kind[:-1]}: {m}")
+    context.close()
+    return {"passed": not failures, "failures": failures, "captures": captures}
 
 
 def write_contact_sheet(report: dict) -> None:
@@ -296,6 +456,11 @@ def write_contact_sheet(report: dict) -> None:
             f'<figure><img src="{html.escape(cap["file"])}" alt="Unit {cap["unit"]} '
             f'{html.escape(cap["viewport"])}"><figcaption>Unit {cap["unit"]} · '
             f'{html.escape(cap["viewport"])}</figcaption></figure>'
+        )
+    for cap in report.get("role1c_states", {}).get("captures", []):
+        rows.append(
+            f'<figure><img src="{html.escape(cap["file"])}" alt="{html.escape(cap["state"])}">'
+            f'<figcaption>{html.escape(cap["state"])}</figcaption></figure>'
         )
     failures = "".join(f"<li>{html.escape(f)}</li>" for f in report["role1a"]["failures"])
     probes = "".join(
@@ -339,6 +504,7 @@ def main() -> int:
                     "base_url": base_url,
                     "role1a": role1a(browser, base_url),
                     "role1b": role1b(browser, base_url),
+                    "role1c_states": role1c_states(browser, base_url),
                 }
             finally:
                 browser.close()
@@ -358,6 +524,11 @@ def main() -> int:
     for p in report["role1b"]["probes"]:
         print(f"  1b {'PASS' if p['ok'] else 'FAIL'}: {p['name']}"
               + (f" — {p['detail']}" if p.get("detail") else ""))
+    states = report.get("role1c_states", {})
+    print(f"Role 1c states: {'PASS' if states.get('passed') else 'FAIL (non-blocking)'} "
+          f"({len(states.get('captures', []))} captures)")
+    for f in states.get("failures", []):
+        print(f"  1c FAIL: {f}")
     print(f"Report: {CAPTURES / 'report.json'}")
     return 0 if report["role1a"]["passed"] else 1
 

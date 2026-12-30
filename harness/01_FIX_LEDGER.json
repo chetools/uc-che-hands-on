@@ -503,6 +503,116 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-042"
+    },
+    {
+      "id": "UC-043",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Chart under 200px at 1280x720, briefing/disclosure eat plot",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-043"
+    },
+    {
+      "id": "UC-044",
+      "surface_id": "global_chrome",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Long briefing up front; equations need progressive disclosure",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-044"
+    },
+    {
+      "id": "UC-045",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U1 accumulation not visible as in/out/net rates",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-045"
+    },
+    {
+      "id": "UC-046",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 pipe wave cosmetic sine, not delay-buffer state",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-046"
+    },
+    {
+      "id": "UC-047",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "CSTR CA/conversion and heat gen vs removal invisible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-047"
+    },
+    {
+      "id": "UC-048",
+      "surface_id": "competition_hud",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "U4 MPC available immediately, no staged showdown",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-048"
+    },
+    {
+      "id": "UC-049",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "MPC prediction not drawn; preview source undisclosed",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-049"
+    },
+    {
+      "id": "UC-050",
+      "surface_id": "operator_controls",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "No keyboard/speed/seed/mute cockpit controls",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-050"
+    },
+    {
+      "id": "UC-051",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "No post-run engineering scorecard/diagnosis",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-051"
+    },
+    {
+      "id": "UC-052",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 low trip must never render (tripLow -Infinity)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-052"
     }
   ]
 }

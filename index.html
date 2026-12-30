@@ -49,15 +49,28 @@
           <div class="readout"><span>Target band</span><strong id="band-value">—</strong></div>
         </div>
       </div>
-      <p id="briefing"></p>
-      <p id="mpc-disclosure">
-        <strong>Fair-play disclosure:</strong> the MPC knows the reactor model and sees
-        disturbances coming before they hit. You and the PID do not — you only see the
-        temperature as it moves. That information gap is the lesson of this unit.<br>
-        <span class="disclosure-detail">PID: coolant demand rises as temperature rises, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
-        MPC: 30 s horizon, re-optimised every 1 s, demand constrained 0–100%, minimises temperature error + move suppression
-        with a safety barrier inside the 338/382 K trips.</span>
-      </p>
+      <div id="mission-row">
+        <p id="briefing"></p>
+        <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood ▸</button>
+      </div>
+      <div id="drawer" hidden>
+        <p id="drawer-text"></p>
+        <p id="mpc-disclosure">
+          <strong>Fair-play disclosure:</strong> the MPC has an upstream feed-concentration
+          analyzer plus the nonlinear reactor model, so it sees feed disturbances coming
+          before they hit. You and the PID do not — you only see the temperature as it
+          moves. That information gap is the lesson of this unit.<br>
+          <span class="disclosure-detail">PID: coolant demand rises as temperature rises, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
+          MPC: 30 s horizon, re-optimised every 1 s, demand constrained 0–100%, minimises temperature error + move suppression
+          with a safety barrier inside the 338/382 K trips.</span>
+        </p>
+      </div>
+      <div id="scorecard" hidden role="dialog" aria-label="Engineering scorecard">
+        <h3>Engineering scorecard</h3>
+        <dl id="scorecard-rows"></dl>
+        <p id="scorecard-diagnosis"></p>
+        <button id="btn-scorecard-close" type="button">Close scorecard</button>
+      </div>
       <div id="banner" role="alert" aria-live="polite"></div>
       <canvas id="chart" aria-label="Strip chart of process value against setpoint, target band, and trip lines"></canvas>
       <div id="mv-strip">
@@ -78,6 +91,7 @@
         <span><i class="trip-marker" aria-hidden="true">▲▼</i>Hard trip (off-scale) — run ends</span>
         <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>
         <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost</span>
+        <span id="legend-predicted" hidden><i class="swatch predicted-line"></i>MPC predicted path (feed analyzer + model)</span>
         <span id="message" class="message"></span>
       </div>
     </section>
@@ -86,6 +100,7 @@
   <footer id="deck" class="panel" data-surface="operator_controls">
     <div id="mode-row">
       <span class="deck-label">Choose who controls this run — switching resets the run</span>
+      <span id="stage-label">Stage 1: Manual vs PID — finish Stage 1 to unlock Stage 2 vs MPC</span>
       <div id="mode-switcher" role="group" aria-label="Choose who controls this run: Manual, PID, or MPC"></div>
       <span id="mode-note"></span>
     </div>
@@ -103,13 +118,18 @@
         <input id="demand" type="range" min="0" max="100" step="0.1" value="50"
                aria-label="Valve demand percent">
       </div>
-      <div class="slider-scale" aria-hidden="true"><span id="scale-low">0% closed</span><span>50%</span><span id="scale-high">100% open</span></div>
+      <div class="slider-scale"><span id="scale-low">0% closed</span><span id="keyboard-hint">←/→ arrow keys nudge demand · 50%</span><span id="scale-high">100% open</span></div>
     </div>
     <div id="run-controls">
       <div class="btn-row">
         <button id="btn-start" type="button">Start run</button>
         <button id="btn-pause" type="button">Pause</button>
         <button id="btn-reset" type="button">Reset</button>
+      </div>
+      <div class="toggle-row">
+        <button id="btn-speed" type="button" aria-label="Playback speed">Speed 1×</button>
+        <button id="btn-seed" type="button" aria-label="Disturbance seed">Benchmark seed #1</button>
+        <button id="btn-mute" type="button" aria-pressed="false" aria-label="Mute sound cues">Sound on</button>
       </div>
       <p id="gate-hint" aria-live="polite"></p>
     </div>

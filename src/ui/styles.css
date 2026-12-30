@@ -353,3 +353,71 @@ body {
 }
 .swatch.pid-ghost { background: repeating-linear-gradient(90deg, var(--grey-700) 0 11px, transparent 11px 16px); }
 .swatch.mpc-ghost { background: repeating-linear-gradient(90deg, var(--black) 0 3px, transparent 3px 8px); }
+
+/* ---------- M2 cockpit: chart >=200px at 1280x720, drawer collapsed ----------
+   Geometry budget (720 total): app padding 20 + gaps 20 + HUD 50 +
+   deck ~106 => stage ~524, trend panel content ~508.
+   Trend reserved rows: head 38 + mission 22 + banner 22 + mv-strip 14
+   + mv-chart 56 + ghost-row 22 + legend 20 + gaps ~28 = ~222.
+   Chart flexes into the remainder (~286px), min-height pinned 200px.
+   Drawer + scorecard are overlays: opening them never shrinks chart. */
+@media (min-width: 1025px) {
+  #app { grid-template-rows: 50px minmax(0, 1fr) auto; gap: 10px; padding: 10px 14px; }
+  #hud { padding: 4px 12px; }
+  .panel { padding: 8px 14px; }
+  #trend-panel { position: relative; gap: 4px; }
+  #chart { flex: 1 1 auto; height: auto; min-height: 200px; }
+  #unit-subtitle { display: none; }
+  #mission-row { display: flex; align-items: center; gap: 10px; flex: none; min-height: 22px; }
+  #briefing {
+    flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600;
+    color: var(--grey-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #btn-drawer {
+    flex: none; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--grey-300);
+    background: var(--surface); color: var(--grey-700); white-space: nowrap;
+  }
+  #drawer {
+    position: absolute; top: 74px; left: 14px; right: 14px; z-index: 6;
+    background: var(--white); border: 1px solid var(--grey-300); border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .18); padding: 10px 12px;
+    font-size: 12.5px; line-height: 1.45; color: var(--grey-700);
+    max-height: 240px; overflow: auto;
+  }
+  #drawer[hidden] { display: none; }
+  #mpc-disclosure { margin-top: 8px; }
+  #scorecard {
+    position: absolute; top: 84px; right: 22px; z-index: 7; width: 300px;
+    background: var(--white); border: 2px solid var(--black); border-radius: 10px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .22); padding: 12px 14px;
+  }
+  #scorecard[hidden] { display: none; }
+  #scorecard h3 { font-size: 15px; margin-bottom: 8px; }
+  #scorecard-rows > div {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-size: 12.5px; padding: 3px 0; border-bottom: 1px solid var(--grey-200);
+  }
+  #scorecard-rows dt { color: var(--grey-500); }
+  #scorecard-rows dd { font-weight: 700; font-variant-numeric: tabular-nums; }
+  #scorecard-diagnosis { font-size: 12.5px; line-height: 1.4; margin: 8px 0; }
+  #btn-scorecard-close {
+    font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--grey-300);
+    background: var(--surface);
+  }
+  #stage-label { font-size: 11px; font-weight: 700; color: var(--crimson); line-height: 1.25; }
+  #mode-switcher button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  .toggle-row { display: flex; gap: 6px; }
+  .toggle-row button {
+    font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; flex: 1;
+    padding: 6px 6px; border-radius: 8px; border: 1px solid var(--grey-300);
+    background: var(--surface); color: var(--grey-900); white-space: nowrap;
+  }
+  #keyboard-hint { color: var(--grey-700); font-weight: 600; }
+  .swatch.predicted-line {
+    background: repeating-linear-gradient(90deg, var(--amber) 0 7px, transparent 7px 11px);
+  }
+  .caption { min-height: 28px; font-size: 12px; }
+  #deck { padding: 7px 16px 6px; }
+}

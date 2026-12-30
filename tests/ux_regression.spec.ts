@@ -291,3 +291,62 @@ test("REG-UC-042 U4 title cannot touch readout chips", () => {
   assert.match(uiAll, /#unit-title \{ font-size: 19px; \}/);
   assert.match(uiAll, /#unit-head > div:first-child \{ flex: 1 1 auto; min-width: 0; overflow: hidden; \}/);
 });
+
+// --- M2 cockpit ratchet: REG-UC-043..052 (dual-persona refinement).
+test("REG-UC-043 chart min-height 200px at 1280, drawer overlay", () => {
+  assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+  assert.match(uiAll, /#drawer \{\s+position: absolute;/);
+});
+test("REG-UC-044 mission one line, drawer collapsed by default", () => {
+  assert.match(uiAll, /Mission: keep the level in the green band/);
+  assert.match(uiAll, /id="drawer" hidden/);
+  assert.match(uiAll, /aria-expanded="false" aria-controls="drawer"/);
+  assert.match(uiAll, /Under the hood/);
+});
+test("REG-UC-045 U1 accumulation telemetry on mimic", () => {
+  assert.match(uiAll, /inflowRatePctPerS/);
+  assert.match(uiAll, /netAccumulationPctPerS/);
+  assert.match(uiAll, /m-net-rate/);
+});
+test("REG-UC-046 U2 pipe slices from delay buffer, no cosmetic sine wave", () => {
+  assert.match(uiAll, /pipeProfilePct/);
+  assert.match(uiAll, /m-pipe-seg/);
+  assert.doesNotMatch(uiAll, /m-wave|animT/);
+});
+test("REG-UC-047 CSTR inventory + heat balance bars + disturbance lamp", () => {
+  assert.match(uiAll, /caMolPerL/);
+  assert.match(uiAll, /heatGenKPerS/);
+  assert.match(uiAll, /heat gen vs removal \(K\/s\)/);
+  assert.match(uiAll, /m-disturbance/);
+  assert.match(uiAll, /disturbanceActive/);
+});
+test("REG-UC-048 U4 two-stage showdown, MPC locked with reason", () => {
+  assert.match(uiAll, /Stage 1: Manual vs PID — finish Stage 1 to unlock Stage 2 vs MPC/);
+  assert.match(uiAll, /MPC is locked — finish Stage 1/);
+  assert.match(uiAll, /stage2Unlocked/);
+});
+test("REG-UC-049 MPC predicted path labelled feed analyzer + model", () => {
+  assert.match(uiAll, /predictedTrajectory/);
+  assert.match(uiAll, /MPC predicted path \(feed analyzer \+ model\)/);
+  assert.match(uiAll, /upstream feed-concentration/);
+});
+test("REG-UC-050 keyboard, speed, seed, mute controls", () => {
+  assert.match(uiAll, /ArrowRight: 1/);
+  assert.match(uiAll, /arrow keys nudge demand/);
+  assert.match(uiAll, /btn-speed/);
+  assert.match(uiAll, /Benchmark seed #1/);
+  assert.match(uiAll, /Fresh seed #/);
+  assert.match(uiAll, /btn-mute/);
+  assert.match(uiAll, /AudioContext/);
+});
+test("REG-UC-051 post-run engineering scorecard fields", () => {
+  assert.match(uiAll, /Engineering scorecard/);
+  assert.match(uiAll, /Valve travel/);
+  assert.match(uiAll, /Closest trip margin/);
+  assert.match(uiAll, /Peak overshoot beyond band/);
+  assert.match(uiAll, /causalDiagnosis/);
+});
+test("REG-UC-052 U2 no low trip drawn (tripLow -Infinity filtered)", () => {
+  assert.match(uiAll, /\[state\.tripHigh, state\.tripLow\]\.filter\(Number\.isFinite\)/);
+  assert.match(uiAll, /no low trip \(cold costs score, not safety\)/);
+});
