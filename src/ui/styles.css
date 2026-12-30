@@ -191,6 +191,47 @@ body {
 #run-controls button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 #gate-hint { font-size: 12px; color: var(--grey-700); min-height: 16px; }
 
+/* ---------- M1 audit fix pass: geometry, MV strip, ghosts, deck ---------- */
+#hud { gap: 14px; }
+.pseudonym input { width: 104px; }
+.hud-value { min-width: 64px; }
+.score-rule { font-size: 10px; color: var(--grey-500); white-space: nowrap; }
+.safety-pill { min-width: 96px; }
+#unit-title { font-size: 22px; white-space: nowrap; }
+#briefing { min-height: 60px; }
+#chart { min-height: 150px; }
+#mv-strip {
+  display: flex; gap: 14px; align-items: baseline;
+  font-size: 11px; color: var(--grey-700); padding-left: 58px;
+}
+#mv-label { font-weight: 700; color: var(--grey-900); }
+#mv-strip .swatch { display: inline-block; width: 16px; height: 4px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.swatch.demand-line { background: var(--crimson); }
+.swatch.stem-line { background: var(--amber); }
+#mv-chart { height: 44px; width: 100%; flex: none; }
+#ghost-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+#ghost-row[hidden] { display: none; }
+.ghost-chip {
+  font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+  border: 1.5px solid var(--grey-300); background: var(--surface); color: var(--grey-900);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ghost-chip.manual { border-color: var(--black); }
+.ghost-chip.pid { border-color: var(--grey-500); border-style: dotted; }
+.ghost-chip.mpc { border-color: var(--amber); border-style: dashed; }
+.ghost-note { font-size: 11.5px; color: var(--grey-500); }
+#mode-row { width: 200px; flex: none; }
+#mode-row .deck-label { font-size: 11px; text-transform: none; letter-spacing: 0; font-weight: 700; color: var(--grey-900); white-space: nowrap; }
+#mode-note { font-size: 11px; line-height: 1.3; color: var(--grey-700); }
+.slider-head { min-height: 34px; }
+.slider-note { flex: 1; min-width: 0; }
+#slider-block.auto-driven .slider-note { color: var(--amber); font-weight: 600; }
+#demand[aria-disabled="true"] { cursor: not-allowed; }
+#demand[aria-disabled="true"]::-webkit-slider-thumb { background: var(--grey-500); }
+#demand[aria-disabled="true"]::-moz-range-thumb { background: var(--grey-500); }
+#slider-block.auto-driven #stem-fill { background: var(--grey-500); }
+#run-controls button { white-space: nowrap; padding: 10px 12px; }
+
 /* ---------- Responsive: tablet / narrow ---------- */
 @media (max-width: 1024px) {
   body { overflow: auto; }

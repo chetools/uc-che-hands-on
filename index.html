@@ -17,14 +17,14 @@
       </div>
     </div>
     <label class="pseudonym" data-surface="lobby_join">
-      <span>Pseudonym</span>
+      <span>Pseudonym (optional)</span>
       <input id="pseudonym" type="text" maxlength="24" autocomplete="off"
              placeholder="e.g. Bearcat-7" aria-label="Your pseudonym (stays on this device)">
     </label>
     <nav id="unit-switcher" data-surface="competition_hud" aria-label="Choose unit"></nav>
     <div class="hud-stats" data-surface="competition_hud">
       <div class="hud-stat"><span class="hud-label">Time</span><span id="hud-timer" class="hud-value">0.0 s</span></div>
-      <div class="hud-stat"><span class="hud-label">Time-in-spec score</span><span id="hud-score" class="hud-value">0</span></div>
+      <div class="hud-stat"><span class="hud-label">Time-in-spec score</span><span id="hud-score" class="hud-value">0</span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
       <div id="safety-pill" class="safety-pill ok" role="status">SAFE</div>
     </div>
   </header>
@@ -56,6 +56,18 @@
       </p>
       <div id="banner" role="alert" aria-live="polite"></div>
       <canvas id="chart" aria-label="Strip chart of process value against setpoint, target band, and trip lines"></canvas>
+      <div id="mv-strip">
+        <span id="mv-label">Valve demand vs stem %</span>
+        <span class="mv-legend"><i class="swatch demand-line"></i>demand</span>
+        <span class="mv-legend"><i class="swatch stem-line"></i>actual</span>
+      </div>
+      <canvas id="mv-chart" aria-label="Manipulated variable history: demand against actual stem or power, same time axis as the trend"></canvas>
+      <div id="ghost-row" hidden>
+        <span class="ghost-chip manual" id="ghost-manual">Manual (you, live): 0 pts</span>
+        <span class="ghost-chip pid" id="ghost-pid">PID benchmark: — pts</span>
+        <span class="ghost-chip mpc" id="ghost-mpc">MPC benchmark: — pts</span>
+        <span class="ghost-note">Ghost traces = PID / MPC runs on this same seed, precomputed.</span>
+      </div>
       <div id="chart-legend">
         <span><i class="swatch pv"></i>Process value</span>
         <span><i class="swatch sp"></i>Setpoint</span>
@@ -68,16 +80,17 @@
 
   <footer id="deck" class="panel" data-surface="operator_controls">
     <div id="mode-row" hidden>
-      <span class="deck-label">Controller</span>
-      <div id="mode-switcher" role="group" aria-label="Unit 4 controller mode"></div>
+      <span class="deck-label">Choose who controls this run</span>
+      <div id="mode-switcher" role="group" aria-label="Choose who controls this run: Manual, PID, or MPC"></div>
+      <span id="mode-note"></span>
     </div>
     <div id="slider-block">
       <div class="slider-head">
         <label id="control-label" for="demand">Valve demand</label>
-        <span class="slider-note">Thumb = your demand · shaded bar = actual stem catching up (actuator lag)</span>
+        <span class="slider-note" id="slider-note">Thumb = your demand · shaded bar = actual stem catching up (actuator lag)</span>
         <span class="demand-stem">
-          <span>Demand <strong id="demand-value">—</strong></span>
-          <span>Stem <strong id="stem-value">—</strong></span>
+          <span><span id="demand-label">Demand</span> <strong id="demand-value">—</strong></span>
+          <span><span id="actual-label">Stem</span> <strong id="stem-value">—</strong></span>
         </span>
       </div>
       <div id="slider-wrap">
@@ -85,7 +98,7 @@
         <input id="demand" type="range" min="0" max="100" step="0.1" value="50"
                aria-label="Valve demand percent">
       </div>
-      <div class="slider-scale" aria-hidden="true"><span>0% closed</span><span>50%</span><span>100% open</span></div>
+      <div class="slider-scale" aria-hidden="true"><span id="scale-low">0% closed</span><span>50%</span><span id="scale-high">100% open</span></div>
     </div>
     <div id="run-controls">
       <div class="btn-row">

@@ -194,7 +194,7 @@ export const UNIT_INFO: Record<
     controlLabel: "Inflow valve",
     briefing:
       "Keep the level inside the green band. Inflow minus outflow is accumulation — " +
-      "and the valve stem lags behind your demand, so brake early. Overflow or run-dry ends the run.",
+      "and the valve stem lags behind your demand, so brake early. Trips: 100% overflow or 0% run-dry ends the run.",
   },
   2: {
     title: "Unit 2 — The Thermal Delay Loop",
@@ -202,8 +202,9 @@ export const UNIT_INFO: Record<
     pvLabel: "Outlet temperature",
     controlLabel: "Heater",
     briefing:
-      "The heater's effect takes 6.5 s to travel down the pipe before the sensor sees it. " +
-      "Correct, then wait — chasing the temperature will make it oscillate. High temperature trips the run.",
+      "Two delays stack: the heater's actual power lags your slider (actuator lag, ~1.65 s mean), " +
+      "then the heat takes 6.5 s to travel down the pipe before the sensor sees it. Correct, then wait — " +
+      "chasing the temperature will make it oscillate. Trips: above 95 °C or below 20 °C ends the run.",
   },
   3: {
     title: "Unit 3 — The Runaway Reactor",
@@ -212,7 +213,8 @@ export const UNIT_INFO: Record<
     controlLabel: "Coolant valve",
     briefing:
       "This reactor's operating point is open-loop unstable: hotter reacts faster, which makes it hotter. " +
-      "Hold 360 K with the coolant valve. Runaway or quench ends the run.",
+      "Hold 360 K with the coolant valve — more coolant makes the temperature fall. " +
+      "Trips: runaway above 382 K or quench below 338 K ends the run.",
   },
   4: {
     title: "Unit 4 — Human vs. Machine Showdown",
@@ -220,7 +222,8 @@ export const UNIT_INFO: Record<
     pvLabel: "Reactor temperature",
     controlLabel: "Coolant valve",
     briefing:
-      "Same reactor, same seeded disturbances for all three. PID reacts to error; " +
+      "Same reactor, same seeded disturbances for all three — the faint ghost traces are the PID and MPC " +
+      "benchmark runs on this seed. More coolant makes the temperature fall. PID reacts to error; " +
       "MPC also knows the reactor model and previews the coming feed disturbances — that advantage is the point.",
   },
 };

@@ -9,6 +9,8 @@ import type { UnitId, UnitState } from "../solver/units.ts";
 import { createLocalSync } from "../sync/classroomSync.ts";
 
 type Phase = "idle" | "running" | "paused" | "finished";
+interface Point { t: number; pv: number; sp: number; demand: number; stem: number }
+interface Ghost { mode: "pid" | "mpc"; points: { t: number; pv: number }[]; score: number; tripped: boolean }
 
 const $ = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
 const sync = createLocalSync();
@@ -18,7 +20,8 @@ let mode = "manual";
 let phase: Phase = "idle";
 let state: UnitState = createUnit(unit, 1, mode);
 let demand = state.demandPct;
-let history: { t: number; pv: number; sp: number }[] = [];
+let history: Point[] = [];
+let ghosts: Ghost[] | null = null;
 let reported = false;
 let lastTs = 0;
 let animT = 0;
@@ -29,10 +32,58 @@ const fmt = (v: number, digits: number, suffix = ""): string =>
 const clamp = (v: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, finite(v, lo)));
 
-/* ---------------- Mimics (inline SVG, palette colours only) ---------------- */
+/* ---------------- Operator-deck vocabulary per unit ----------------
+   A heater is not a valve: Unit 2 speaks commanded vs actual power.
+   Coolant units state the reverse action where the hand is. */
+
+interface DeckCopy {
+  demandLabel: string; actualLabel: string; note: string;
+  scaleLow: string; scaleHigh: string; aria: string; mvLabel: string;
+}
+const DECK: Record<UnitId, DeckCopy> = {
+  1: {
+    demandLabel: "Demand", actualLabel: "Stem",
+    note: "Thumb = your demand · shaded bar = actual stem catching up (actuator lag)",
+    scaleLow: "0% closed", scaleHigh: "100% open",
+    aria: "Inflow valve demand percent", mvLabel: "Valve demand vs stem %",
+  },
+  2: {
+    demandLabel: "Commanded power", actualLabel: "Actual power",
+    note: "Thumb = command · shaded bar = actual power catching up (heater lag ~1.65 s mean; the 6.5 s pipe dead time is separate)",
+    scaleLow: "0% off", scaleHigh: "100% full power",
+    aria: "Heater commanded power percent", mvLabel: "Heater command vs actual power %",
+  },
+  3: {
+    demandLabel: "Demand", actualLabel: "Stem",
+    note: "Thumb = your demand · shaded bar = stem catching up · more coolant → temperature falls",
+    scaleLow: "0% closed · warmer", scaleHigh: "100% open · colder",
+    aria: "Coolant valve demand percent — more coolant makes the reactor colder",
+    mvLabel: "Coolant demand vs stem %",
+  },
+  4: {
+    demandLabel: "Demand", actualLabel: "Stem",
+    note: "Thumb = your demand · shaded bar = stem catching up · more coolant → temperature falls",
+    scaleLow: "0% closed · warmer", scaleHigh: "100% open · colder",
+    aria: "Coolant valve demand percent — more coolant makes the reactor colder",
+    mvLabel: "Coolant demand vs stem %",
+  },
+};
+
+/* ---------------- Mimics (inline SVG, palette colours only) ----------------
+   One drawing language across units: 5px process pipes with flow arrows,
+   3px vessel outlines, 12px grey uppercase stream labels inset clear of
+   every line, one bold PV value. viewBox 320x370; nothing crosses a label. */
 
 const INK = "#000000", CRIMSON = "#E00122", EMERALD = "#15803D", AMBER = "#D97706";
 const GREY = "#737373", LGREY = "#D4D4D4", SURFACE = "#F8FAFC", WHITE = "#FFFFFF";
+
+const pipe = (d: string, colour = INK): string =>
+  `<path d="${d}" fill="none" stroke="${colour}" stroke-width="5" stroke-linejoin="round"/>`;
+const label = (x: number, y: number, text: string, anchor = "start", colour = GREY, size = 12, weight = 400): string =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${colour}">${text}</text>`;
+/** Flow arrowhead at (x,y) pointing in direction deg (0 = right, 90 = down). */
+const arrow = (x: number, y: number, deg: number): string =>
+  `<path d="M -7 -6 L 8 0 L -7 6 Z" fill="${INK}" transform="translate(${x} ${y}) rotate(${deg})"/>`;
 
 function valveSvg(x: number, y: number, id: string): string {
   return `<g stroke="${INK}" stroke-width="2" fill="${WHITE}">
@@ -44,73 +95,89 @@ function valveSvg(x: number, y: number, id: string): string {
 
 function tankMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Tank with inflow valve and outflow">
-    <line x1="30" y1="70" x2="118" y2="70" stroke="${INK}" stroke-width="5"/>
-    ${valveSvg(74, 70, "m-valve-label")}
-    <text x="30" y="46" font-size="12" fill="${GREY}">INFLOW</text>
-    <path d="M 118 70 L 150 70 L 150 104" fill="none" stroke="${INK}" stroke-width="5"/>
-    <rect x="110" y="104" width="150" height="220" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
-    <rect id="m-level" x="113" y="220" width="144" height="101" fill="${EMERALD}" opacity="0.55"/>
-    <line id="m-sp-line" x1="104" y1="200" x2="266" y2="200" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
-    <text x="270" y="204" font-size="12" fill="${INK}">SP</text>
-    <text x="270" y="112" font-size="12" font-weight="700" fill="${CRIMSON}">100% TRIP</text>
-    <text x="270" y="326" font-size="12" font-weight="700" fill="${CRIMSON}">0% TRIP</text>
-    <text id="m-pv-label" x="185" y="352" text-anchor="middle" font-size="15" font-weight="700" fill="${INK}">level —</text>
-    <path d="M 260 300 L 300 300 L 300 336" fill="none" stroke="${INK}" stroke-width="5"/>
-    <text x="300" y="292" text-anchor="end" font-size="12" fill="${GREY}">OUTFLOW (disturbance)</text>
+    ${label(16, 62, "INFLOW")}
+    ${pipe("M 16 88 L 185 88 L 185 118")}
+    ${arrow(38, 88, 0)}${arrow(185, 112, 90)}
+    ${valveSvg(92, 88, "m-valve-label")}
+    <rect x="105" y="120" width="160" height="210" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
+    <rect id="m-level" x="108" y="230" width="154" height="97" fill="${EMERALD}" opacity="0.55"/>
+    <line id="m-sp-line" x1="98" y1="220" x2="272" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
+    <text id="m-sp-label" x="94" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
+    ${label(94, 126, "100% TRIP", "end", CRIMSON, 12, 700)}
+    ${label(94, 334, "0% TRIP", "end", CRIMSON, 12, 700)}
+    <text id="m-pv-label" x="185" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
+    ${pipe("M 265 302 L 294 302 L 294 332")}
+    ${arrow(294, 330, 90)}
+    ${label(306, 356, "OUTFLOW (disturbance)", "end")}
   </svg>`;
 }
 
 function thermalMimic(): string {
   let segs = "";
-  for (let i = 0; i < 12; i++) {
-    segs += `<rect class="m-wave" x="${34 + i * 21}" y="168" width="19" height="34" fill="${LGREY}"/>`;
+  for (let i = 0; i < 8; i++) {
+    segs += `<rect class="m-wave" x="${128 + i * 20.5}" y="178" width="18" height="38" fill="${LGREY}"/>`;
   }
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Heated pipe with transport delay">
-    <rect x="18" y="140" width="86" height="92" rx="10" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
-    <path d="M 34 212 q 10 -34 20 0 q 10 -34 20 0 q 10 -34 20 0" fill="none" stroke="${AMBER}" stroke-width="5"/>
-    <text x="61" y="128" text-anchor="middle" font-size="12" fill="${GREY}">HEATER</text>
-    <text id="m-valve-label" x="61" y="256" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
+    ${label(16, 124, "INLET")}
+    ${label(205, 140, "PLUG-FLOW PIPE", "middle")}
+    ${label(205, 157, "heat takes ~6.5 s to arrive", "middle", GREY, 11)}
+    ${pipe("M 14 197 L 304 197")}
     ${segs}
-    <rect x="30" y="164" width="262" height="42" fill="none" stroke="${INK}" stroke-width="3"/>
-    <text x="161" y="150" text-anchor="middle" font-size="12" fill="${GREY}">PLUG-FLOW PIPE — heat takes seconds to arrive</text>
-    <circle cx="292" cy="120" r="17" fill="${WHITE}" stroke="${INK}" stroke-width="3"/>
-    <text x="292" y="125" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">T</text>
-    <line x1="292" y1="137" x2="292" y2="164" stroke="${INK}" stroke-width="3"/>
-    <text id="m-pv-label" x="161" y="300" text-anchor="middle" font-size="15" font-weight="700" fill="${INK}">outlet —</text>
-    <text x="161" y="330" text-anchor="middle" font-size="12" fill="${GREY}">Drag the heater, then wait — overcorrecting is the trap.</text>
+    <rect x="122" y="174" width="176" height="46" fill="none" stroke="${INK}" stroke-width="3"/>
+    <rect x="28" y="146" width="94" height="102" rx="10" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
+    ${pipe("M 14 197 L 122 197")}
+    ${label(75, 168, "HEATER", "middle")}
+    <path d="M 42 228 q 9 -30 18 0 q 9 -30 18 0 q 9 -30 18 0" fill="none" stroke="${AMBER}" stroke-width="5"/>
+    ${arrow(112, 197, 0)}${arrow(300, 197, 0)}
+    <circle cx="272" cy="104" r="17" fill="${WHITE}" stroke="${INK}" stroke-width="3"/>
+    <text x="272" y="109" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">T</text>
+    <line x1="272" y1="121" x2="272" y2="174" stroke="${INK}" stroke-width="2.5"/>
+    ${label(248, 108, "SENSOR", "end")}
+    ${label(306, 242, "OUTLET", "end")}
+    <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
+    ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
+    <path d="M 128 262 L 128 270 L 292 270 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
+    ${label(210, 290, "6.5 s transport dead time", "middle", GREY, 11)}
+    <text id="m-pv-label" x="160" y="330" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
   </svg>`;
 }
 
 function cstrMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Exothermic reactor with cooling jacket">
-    <line x1="24" y1="96" x2="104" y2="96" stroke="${INK}" stroke-width="5"/>
-    <text x="24" y="82" font-size="12" fill="${GREY}">FEED</text>
-    <path d="M 216 96 L 296 96" stroke="${INK}" stroke-width="5"/>
-    <text x="296" y="82" text-anchor="end" font-size="12" fill="${GREY}">PRODUCT</text>
-    <rect x="96" y="104" width="128" height="196" rx="26" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
-    <rect id="m-glow" x="108" y="116" width="104" height="172" rx="18" fill="${AMBER}" opacity="0.35"/>
-    <rect x="108" y="116" width="104" height="172" rx="18" fill="none" stroke="${INK}" stroke-width="3"/>
+    ${label(160, 44, "More coolant → temperature falls", "middle", INK, 12.5, 700)}
+    ${label(16, 76, "FEED")}
+    ${label(304, 76, "PRODUCT", "end")}
+    ${pipe("M 16 92 L 140 92 L 140 116")}
+    ${arrow(52, 92, 0)}${arrow(140, 110, 90)}
+    ${pipe("M 190 116 L 190 92 L 302 92")}
+    ${arrow(262, 92, 0)}
+    <rect x="104" y="118" width="120" height="196" rx="24" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
+    <rect id="m-glow" x="116" y="130" width="96" height="172" rx="16" fill="${AMBER}" opacity="0.35"/>
+    <rect x="116" y="130" width="96" height="172" rx="16" fill="none" stroke="${INK}" stroke-width="3"/>
     <g id="m-agitator" stroke="${INK}" stroke-width="4">
-      <line x1="160" y1="104" x2="160" y2="252"/>
-      <line x1="128" y1="238" x2="192" y2="238"/>
-      <line x1="134" y1="252" x2="186" y2="252"/>
+      <line x1="164" y1="118" x2="164" y2="272"/>
+      <line x1="134" y1="256" x2="194" y2="256"/>
+      <line x1="140" y1="272" x2="188" y2="272"/>
     </g>
-    <text id="m-pv-label" x="160" y="160" text-anchor="middle" font-size="17" font-weight="800" fill="${INK}">—</text>
-    <text x="160" y="180" text-anchor="middle" font-size="11" fill="${GREY}">REACTOR TEMP</text>
-    <path d="M 96 268 L 52 268 L 52 322" fill="none" stroke="${INK}" stroke-width="5"/>
-    ${valveSvg(52, 296, "m-valve-label")}
-    <text x="52" y="262" text-anchor="middle" font-size="12" fill="${GREY}">COOLANT</text>
-    <path d="M 224 132 L 272 132 L 272 322" fill="none" stroke="${LGREY}" stroke-width="5"/>
-    <text x="272" y="344" text-anchor="middle" font-size="12" fill="${GREY}">jacket out</text>
+    <rect x="120" y="140" width="88" height="46" rx="8" fill="${WHITE}" opacity="0.92"/>
+    <text id="m-pv-label" x="164" y="162" text-anchor="middle" font-size="16" font-weight="800" fill="${INK}">—</text>
+    ${label(164, 179, "REACTOR TEMP", "middle", GREY, 10)}
+    ${pipe("M 224 158 L 270 158 L 270 328", LGREY)}
+    ${arrow(270, 326, 90)}
+    ${label(304, 352, "JACKET OUT", "end")}
+    ${label(16, 300, "COOLANT")}
+    ${pipe("M 14 336 L 140 336 L 140 316")}
+    ${arrow(104, 336, 0)}${arrow(140, 320, -90)}
+    ${valveSvg(58, 336, "m-valve-label")}
   </svg>`;
 }
 
 const MIMICS: Record<UnitId, () => string> = { 1: tankMimic, 2: thermalMimic, 3: cstrMimic, 4: cstrMimic };
 const CAPTIONS: Record<UnitId, string> = {
   1: "In − Out = Accumulation. The stem lags your demand — brake early, overflow ends the run.",
-  2: "The heater acts now; the outlet feels it seconds later. Small moves, then wait.",
-  3: "Hotter reacts faster, which makes it hotter. Coolant is your only brake — quench ends the run too.",
-  4: "Same reactor, same disturbances, three controllers. Watch what knowing the future is worth.",
+  2: "Two delays stack: heater power lags your slider (~1.65 s mean), then the heat needs 6.5 s to travel the pipe. Small moves, then wait.",
+  3: "Hotter reacts faster, which makes it hotter. More coolant → temperature falls; coolant is your only brake — quench ends the run too.",
+  4: "Same reactor, same disturbances, three controllers. Faint ghost traces show the PID and MPC benchmark runs. Watch what knowing the future is worth.",
 };
 
 function updateMimic(): void {
@@ -120,13 +187,13 @@ function updateMimic(): void {
   const pvLabel = document.getElementById("m-pv-label");
   if (unit === 1) {
     const level = document.getElementById("m-level");
-    const h = clamp(pv, 0, 100) / 100 * 214;
-    if (level) { level.setAttribute("y", String(321 - h)); level.setAttribute("height", String(h)); }
+    const h = clamp(pv, 0, 100) / 100 * 204;
+    if (level) { level.setAttribute("y", String(327 - h)); level.setAttribute("height", String(h)); }
+    const spY = 327 - clamp(state.sp, 0, 100) / 100 * 204;
     const spLine = document.getElementById("m-sp-line");
-    if (spLine) {
-      const y = 321 - clamp(state.sp, 0, 100) / 100 * 214;
-      spLine.setAttribute("y1", String(y)); spLine.setAttribute("y2", String(y));
-    }
+    if (spLine) { spLine.setAttribute("y1", String(spY)); spLine.setAttribute("y2", String(spY)); }
+    const spLabel = document.getElementById("m-sp-label");
+    if (spLabel) spLabel.setAttribute("y", String(spY + 4));
     if (pvLabel) pvLabel.textContent = `level ${fmt(pv, 1, "%")}`;
   } else if (unit === 2) {
     const heat = clamp((pv - state.bandLow) / Math.max(1, state.tripHigh - state.bandLow), 0, 1);
@@ -146,79 +213,174 @@ function updateMimic(): void {
       glow.setAttribute("opacity", String(0.3 + 0.55 * Math.max(danger, cold, state.inSpec ? 0.25 : 0.4)));
     }
     const agitator = document.getElementById("m-agitator");
-    if (agitator) agitator.setAttribute("transform", `rotate(${Math.sin(animT * 3) * 14} 160 200)`);
+    if (agitator) agitator.setAttribute("transform", `rotate(${Math.sin(animT * 3) * 10} 164 220)`);
     if (pvLabel) pvLabel.textContent = `${fmt(pv, 1)} ${state.pvUnit}`;
   }
 }
 
-/* ---------------- Strip chart ---------------- */
+/* ---------------- Unit 4 ghost benchmarks ----------------
+   PID and MPC runs on the same seed, precomputed headlessly once and
+   cached: the showdown evidence is on screen before the student starts. */
 
-function drawChart(): void {
-  const canvas = $("chart") as HTMLCanvasElement;
+function ensureGhosts(): Ghost[] {
+  if (ghosts) return ghosts;
+  ghosts = (["pid", "mpc"] as const).map((ghostMode) => {
+    let s = createUnit(4, 1, ghostMode);
+    const points = [{ t: 0, pv: finite(s.pv) }];
+    while (!s.finished && !s.tripped) {
+      s = stepUnit(s, 50, 0.2);
+      points.push({ t: finite(s.tS), pv: finite(s.pv) });
+    }
+    return { mode: ghostMode, points, score: finite(s.score), tripped: s.tripped };
+  });
+  return ghosts;
+}
+
+/* ---------------- Strip charts ----------------
+   PV axis is zoomed per unit, centred on the setpoint schedule, so the
+   scoring band occupies a substantial fraction of the height. Trips
+   outside the span become labelled crimson edge markers. Ticks are
+   round and evenly spaced. The MV strip shares the time axis. */
+
+const AXIS: Record<UnitId, { lo: number; hi: number; tick: number }> = {
+  1: { lo: 30, hi: 70, tick: 10 },
+  2: { lo: 52, hi: 80, tick: 4 },
+  3: { lo: 348, hi: 376, tick: 4 },
+  4: { lo: 348, hi: 376, tick: 4 },
+};
+const PAD_L = 58, PAD_R = 14;
+
+function setupCanvas(id: string): { ctx: CanvasRenderingContext2D; w: number; h: number } | null {
+  const canvas = $(id) as HTMLCanvasElement;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  if (w < 40 || h < 40) return;
+  if (w < 40 || h < 24) return null;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   }
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return null;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
 
-  const padL = 58, padR = 14, padT = 12, padB = 26;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
+const timeTickStep = (dur: number): number =>
+  [5, 10, 15, 20, 30, 60].find((s) => dur / s <= 6) ?? 60;
+
+function drawChart(): void {
+  const setup = setupCanvas("chart");
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  const padT = 14, padB = 24;
+  const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
   const dur = Math.max(1, finite(state.durationS, 90));
-  let lo = Math.min(state.tripLow, state.bandLow), hi = Math.max(state.tripHigh, state.bandHigh);
-  if (!(hi > lo)) { lo -= 1; hi += 1; }
-  const span = hi - lo; lo -= span * 0.06; hi += span * 0.06;
-  const x = (t: number): number => padL + clamp(t / dur, 0, 1) * plotW;
-  const y = (v: number): number => padT + (1 - clamp((finite(v, lo) - lo) / (hi - lo), 0, 1)) * plotH;
+  const { lo, hi, tick } = AXIS[unit];
+  const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
+  const y = (v: number): number =>
+    padT + (1 - clamp((finite(v, lo) - lo) / (hi - lo), 0, 1)) * plotH;
 
   ctx.font = "11px Inter, system-ui, sans-serif";
   // target band
-  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.16;
-  ctx.fillRect(padL, y(state.bandHigh), plotW, Math.max(2, y(state.bandLow) - y(state.bandHigh)));
+  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.18;
+  ctx.fillRect(PAD_L, y(state.bandHigh), plotW, Math.max(2, y(state.bandLow) - y(state.bandHigh)));
   ctx.globalAlpha = 1;
-  // grid + y labels
+  // grid + round PV ticks
   ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1; ctx.textAlign = "right";
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + (hi - lo) * i / 4, yy = y(v);
-    ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
-    ctx.fillText(fmt(v, Math.abs(hi - lo) < 30 ? 1 : 0), padL - 7, yy + 4);
+  for (let v = lo; v <= hi + 1e-9; v += tick) {
+    ctx.beginPath(); ctx.moveTo(PAD_L, y(v)); ctx.lineTo(PAD_L + plotW, y(v)); ctx.stroke();
+    ctx.fillText(fmt(v, 0), PAD_L - 7, y(v) + 4);
   }
   ctx.textAlign = "center";
-  for (let i = 0; i <= 4; i++) {
-    const t = dur * i / 4;
-    ctx.fillText(`${Math.round(t)}s`, x(t), h - 8);
-  }
+  const step = timeTickStep(dur);
+  for (let t = 0; t <= dur + 1e-9; t += step) ctx.fillText(`${t}s`, x(t), h - 7);
   ctx.textAlign = "left"; ctx.fillStyle = GREY;
   ctx.fillText(state.pvUnit, 6, padT + 4);
-  // trip lines
-  ctx.strokeStyle = CRIMSON; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
-  for (const trip of [state.tripLow, state.tripHigh]) {
-    ctx.beginPath(); ctx.moveTo(padL, y(trip)); ctx.lineTo(padL + plotW, y(trip)); ctx.stroke();
+  // trips: dashed line in span, else labelled edge marker with value + unit
+  ctx.font = "bold 11px Inter, system-ui, sans-serif";
+  for (const trip of [state.tripHigh, state.tripLow]) {
+    const text = `TRIP ${fmt(trip, 0)} ${state.pvUnit}`;
+    if (trip >= lo && trip <= hi) {
+      ctx.strokeStyle = CRIMSON; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(PAD_L, y(trip)); ctx.lineTo(PAD_L + plotW, y(trip)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = CRIMSON;
+      ctx.fillText(text, PAD_L + 6, trip === state.tripHigh ? y(trip) - 5 : y(trip) + 15);
+    } else {
+      const top = trip > hi;
+      const yy = top ? padT : padT + plotH;
+      ctx.fillStyle = CRIMSON;
+      ctx.beginPath();
+      ctx.moveTo(PAD_L + 6, top ? yy + 9 : yy - 9);
+      ctx.lineTo(PAD_L + 18, top ? yy + 9 : yy - 9);
+      ctx.lineTo(PAD_L + 12, top ? yy + 1 : yy - 1);
+      ctx.closePath(); ctx.fill();
+      ctx.fillText(`${text} ${top ? "↑" : "↓"}`, PAD_L + 24, top ? yy + 11 : yy - 3);
+    }
   }
-  ctx.setLineDash([]);
-  ctx.fillStyle = CRIMSON; ctx.font = "bold 11px Inter, system-ui, sans-serif";
-  ctx.fillText(`TRIP ${fmt(state.tripHigh, 0)}`, padL + 6, y(state.tripHigh) - 5);
-  ctx.fillText(`TRIP ${fmt(state.tripLow, 0)}`, padL + 6, y(state.tripLow) + 15);
-  // SP + PV traces
-  const trace = (pick: (p: { pv: number; sp: number }) => number, colour: string, width: number, dash: number[]): void => {
-    if (history.length < 2) return;
+  const trace = (
+    points: { t: number; v: number }[], colour: string, width: number,
+    dash: number[], alpha = 1,
+  ): void => {
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash);
     ctx.beginPath();
-    history.forEach((p, i) => { const px = x(p.t), py = y(pick(p)); i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py); });
-    ctx.stroke(); ctx.setLineDash([]);
+    points.forEach((p, i) => {
+      const px = x(p.t), py = y(p.v);
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
   };
-  trace((p) => p.sp, GREY, 1.6, [6, 5]);
-  trace((p) => p.pv, INK, 2.6, []);
+  // ghost benchmarks under the live trace (Unit 4 showdown evidence)
+  if (unit === 4) {
+    for (const ghost of ensureGhosts()) {
+      trace(
+        ghost.points.map((p) => ({ t: p.t, v: p.pv })),
+        ghost.mode === "pid" ? GREY : AMBER, 2, ghost.mode === "pid" ? [2, 4] : [9, 4], 0.75,
+      );
+    }
+  }
+  // setpoint dashed, drawn after the band so it stays visible through it
+  trace(history.map((p) => ({ t: p.t, v: p.sp })), INK, 1.8, [7, 5], 0.65);
+  trace(history.map((p) => ({ t: p.t, v: p.pv })), INK, 2.6, []);
   if (history.length) {
     const last = history[history.length - 1];
     ctx.fillStyle = state.tripped ? CRIMSON : state.inSpec ? EMERALD : AMBER;
     ctx.beginPath(); ctx.arc(x(last.t), y(last.pv), 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.stroke();
   }
+}
+
+function drawMvStrip(): void {
+  const setup = setupCanvas("mv-chart");
+  if (!setup) return;
+  const { ctx, w, h } = setup;
+  const padT = 6, padB = 6;
+  const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
+  const dur = Math.max(1, finite(state.durationS, 90));
+  const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
+  const y = (v: number): number => padT + (1 - clamp(v, 0, 100) / 100) * plotH;
+  ctx.font = "10px Inter, system-ui, sans-serif";
+  ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1; ctx.textAlign = "right";
+  for (const v of [0, 50, 100]) {
+    ctx.beginPath(); ctx.moveTo(PAD_L, y(v)); ctx.lineTo(PAD_L + plotW, y(v)); ctx.stroke();
+    ctx.fillText(String(v), PAD_L - 7, y(v) + 3);
+  }
+  const line = (pick: (p: Point) => number, colour: string, width: number): void => {
+    if (history.length < 2) return;
+    ctx.strokeStyle = colour; ctx.lineWidth = width;
+    ctx.beginPath();
+    history.forEach((p, i) => {
+      const px = x(p.t), py = y(pick(p));
+      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+  };
+  line((p) => p.stem, AMBER, 3);
+  line((p) => p.demand, CRIMSON, 1.8);
 }
 
 /* ---------------- Shell state / rendering ---------------- */
@@ -229,6 +391,7 @@ function setGate(id: string, enabled: boolean): void {
 
 function render(): void {
   const info = UNIT_INFO[unit];
+  const deck = DECK[unit];
   $("unit-title").textContent = info.title;
   $("unit-subtitle").textContent = info.subtitle;
   $("briefing").textContent = info.briefing;
@@ -237,15 +400,28 @@ function render(): void {
   $("mimic-caption").textContent = CAPTIONS[unit];
   ($("mpc-disclosure") as HTMLElement).hidden = unit !== 4;
   ($("mode-row") as HTMLElement).hidden = unit !== 4;
+  ($("ghost-row") as HTMLElement).hidden = unit !== 4;
 
   $("hud-timer").textContent = `${fmt(state.tS, 1)} / ${fmt(state.durationS, 0)} s`;
   $("hud-score").textContent = fmt(Math.round(finite(state.score)), 0);
+  $("score-rule").textContent =
+    `10 pts/s in band · max ${fmt(Math.round(finite(state.durationS) * 10), 0)}`;
   const pvEl = $("pv-value");
   pvEl.textContent = `${fmt(state.pv, 1)} ${state.pvUnit}`;
   pvEl.className = state.inSpec ? "in-spec" : "out-spec";
   $("sp-value").textContent = `${fmt(state.sp, 1)} ${state.pvUnit}`;
   $("band-value").textContent = `${fmt(state.bandLow, 1)}–${fmt(state.bandHigh, 1)} ${state.pvUnit}`;
   $("message").textContent = state.message || "";
+
+  if (unit === 4) {
+    const [pid, mpc] = ensureGhosts();
+    $("ghost-manual").textContent =
+      `Manual (you, live): ${fmt(Math.round(finite(state.score)), 0)} pts`;
+    $("ghost-pid").textContent =
+      `PID benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`;
+    $("ghost-mpc").textContent =
+      `MPC benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`;
+  }
 
   const pill = $("safety-pill");
   if (state.tripped) { pill.textContent = "TRIPPED"; pill.className = "safety-pill trip"; }
@@ -273,9 +449,22 @@ function render(): void {
   const slider = $("demand") as HTMLInputElement;
   if (auto) slider.value = String(clamp(state.demandPct, 0, 100));
   slider.setAttribute("aria-disabled", String(auto));
+  slider.setAttribute("aria-label", deck.aria);
+  $("slider-block").classList.toggle("auto-driven", auto);
   $("stem-fill").style.width = `${clamp(state.stemPct, 0, 100)}%`;
+  $("demand-label").textContent = deck.demandLabel;
+  $("actual-label").textContent = deck.actualLabel;
+  $("slider-note").textContent = auto
+    ? `${mode.toUpperCase()} is driving the coolant valve — slider locked. Switch to Manual to take control yourself.`
+    : deck.note;
+  $("scale-low").textContent = deck.scaleLow;
+  $("scale-high").textContent = deck.scaleHigh;
+  $("mv-label").textContent = deck.mvLabel;
   $("demand-value").textContent = fmt(auto ? state.demandPct : demand, 1, "%");
   $("stem-value").textContent = fmt(state.stemPct, 1, "%");
+  $("mode-note").textContent = auto
+    ? `${mode.toUpperCase()} controls this run; you watch and compare against the ghost traces.`
+    : "You control this run. PID and MPC ghost benchmarks are already on the chart.";
 
   setGate("btn-start", phase === "idle" || phase === "paused");
   setGate("btn-pause", phase === "running" || phase === "paused");
@@ -287,6 +476,7 @@ function render(): void {
     : phase === "running" ? "Running. Pause freezes the process; Reset restarts it."
     : phase === "paused" ? "Paused — the process is frozen. Resume when ready."
     : auto ? `${mode.toUpperCase()} will drive the valve. Press Start and watch.`
+    : unit === 2 ? "You drive the heater. Correct, then wait out the dead time."
     : "You drive the valve. The stem lags your demand — anticipate.";
 
   document.querySelectorAll("#unit-switcher button").forEach((b, i) =>
@@ -296,16 +486,21 @@ function render(): void {
 
   updateMimic();
   drawChart();
+  drawMvStrip();
 }
 
 function resetRun(): void {
   state = createUnit(unit, 1, mode);
   demand = clamp(state.demandPct, 0, 100);
   ($("demand") as HTMLInputElement).value = String(demand);
-  history = [{ t: 0, pv: finite(state.pv), sp: finite(state.sp) }];
+  history = [{
+    t: 0, pv: finite(state.pv), sp: finite(state.sp),
+    demand: finite(state.demandPct), stem: finite(state.stemPct),
+  }];
   phase = "idle";
   reported = false;
   $("mimic").innerHTML = MIMICS[unit]();
+  if (unit === 4) ensureGhosts();
   render();
 }
 
@@ -323,7 +518,10 @@ function frame(ts: number): void {
   animT += dt;
   if (phase === "running" && dt > 0) {
     state = stepUnit(state, demand, dt);
-    history.push({ t: finite(state.tS), pv: finite(state.pv), sp: finite(state.sp) });
+    history.push({
+      t: finite(state.tS), pv: finite(state.pv), sp: finite(state.sp),
+      demand: finite(state.demandPct), stem: finite(state.stemPct),
+    });
     finishIfDone();
   }
   render();
