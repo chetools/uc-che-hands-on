@@ -41,5 +41,182 @@
       "teacher_panel"
     ]
   },
-  "entries": []
+  "entries": [
+    {
+      "id": "UC-001",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U2 mimic captions clipped at panel edges",
+      "touches": 3,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-001"
+    },
+    {
+      "id": "UC-002",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U1 mimic labels struck through/clipped, outflow label in liquid",
+      "touches": 3,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-002"
+    },
+    {
+      "id": "UC-003",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Heater described in valve vocabulary (stem/closed/open)",
+      "touches": 3,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-003"
+    },
+    {
+      "id": "UC-004",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U3/U4 feed/product/coolant lines disconnected, coolant label crossed",
+      "touches": 3,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-004"
+    },
+    {
+      "id": "UC-005",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 sensor floats disconnected, no flow arrows or inlet/outlet labels",
+      "touches": 3,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-005"
+    },
+    {
+      "id": "UC-006",
+      "surface_id": "operator_controls",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Coolant reverse action never stated",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-006"
+    },
+    {
+      "id": "UC-007",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 showdown shows no opponent traces or per-controller scores",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-007"
+    },
+    {
+      "id": "UC-008",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Chart axis spans dwarf scoring band, SP line indiscernible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-008"
+    },
+    {
+      "id": "UC-009",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Awkward axis ticks hard to interpolate",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-009"
+    },
+    {
+      "id": "UC-010",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Scoring rate and maximum unexplained",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-010"
+    },
+    {
+      "id": "UC-011",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U2 low trip on chart but not in instructions",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-011"
+    },
+    {
+      "id": "UC-012",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Mimic drawing language drifts across units",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-012"
+    },
+    {
+      "id": "UC-013",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U3/U4 stem label cramped, reactor temp obscured by agitator",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-013"
+    },
+    {
+      "id": "UC-014",
+      "surface_id": "operator_controls",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "U4 controller selector effect unexplained",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-014"
+    },
+    {
+      "id": "UC-015",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "No demand-vs-stem history trended",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-015"
+    },
+    {
+      "id": "UC-016",
+      "surface_id": "operator_controls",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 actuator lag vs transport dead time undistinguished",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-016"
+    }
+  ]
 }

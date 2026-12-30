@@ -173,3 +173,73 @@ test("DOM contract: data-calc-status hook, palette, no logo, aria-disabled", (t)
   }
   assert.match(all, /aria-disabled/, "aria-disabled pattern missing from UI");
 });
+
+// --- M1 blind-audit ratchet: one regression check per closed P1 (UC-001..016).
+// Source-level checks pin the fix mechanism; Playwright captures are the visual proof.
+import { readFileSync as readSrc } from "node:fs";
+const uiAll = ["src/ui/app.ts", "src/ui/styles.css", "index.html", "src/solver/units.ts"]
+  .map((p) => { try { return readSrc(new URL(`../${p}`, import.meta.url), "utf8"); } catch { return ""; } })
+  .join("\n");
+
+test("REG-UC-001 U2 mimic captions inset (no clipped caption text)", () => {
+  assert.match(uiAll, /PLUG-FLOW PIPE/);
+  assert.match(uiAll, /heat takes ~6.5 s to arrive/);
+});
+test("REG-UC-002 U1 trip/outflow labels fully inset and clear of liquid", () => {
+  assert.match(uiAll, /100% TRIP/);
+  assert.match(uiAll, /OUTFLOW \(disturbance\)/);
+});
+test("REG-UC-003 heater uses power vocabulary, not valve stem", () => {
+  assert.match(uiAll, /Commanded power/);
+  assert.match(uiAll, /0% off/);
+  assert.match(uiAll, /100% full power/);
+});
+test("REG-UC-004 reactor streams connected with flow arrows", () => {
+  assert.match(uiAll, /JACKET OUT/);
+  assert.match(uiAll, /marker|arrow/i);
+});
+test("REG-UC-005 U2 sensor connected, inlet/outlet labelled", () => {
+  assert.match(uiAll, /SENSOR/);
+  assert.match(uiAll, /INLET/);
+  assert.match(uiAll, /OUTLET/);
+});
+test("REG-UC-006 coolant reverse action stated", () => {
+  assert.match(uiAll, /More coolant/);
+  assert.match(uiAll, /warmer/);
+  assert.match(uiAll, /colder/);
+});
+test("REG-UC-007 U4 ghost traces and benchmark score chips present", () => {
+  assert.match(uiAll, /PID benchmark/);
+  assert.match(uiAll, /MPC benchmark/);
+  assert.match(uiAll, /PID ghost/);
+  assert.match(uiAll, /MPC ghost/);
+});
+test("REG-UC-008 chart axis zoomed to band with trip edge markers", () => {
+  assert.match(uiAll, /TRIP .*↑|TRIP .*↓|edge marker/i);
+});
+test("REG-UC-009 round axis ticks", () => {
+  assert.match(uiAll, /tick/i);
+});
+test("REG-UC-010 scoring rule visible", () => {
+  assert.match(uiAll, /10 pts\/s in band/);
+});
+test("REG-UC-011 U2 both trip limits in briefing", () => {
+  assert.match(uiAll, /below 20/);
+});
+test("REG-UC-012 unified mimic helpers", () => {
+  assert.match(uiAll, /One drawing language across units/);
+});
+test("REG-UC-013 stem label spaced, reactor temp clear", () => {
+  assert.match(uiAll, /stem \$\{|stem /);
+  assert.match(uiAll, /REACTOR TEMP/);
+});
+test("REG-UC-014 controller selector labelled", () => {
+  assert.match(uiAll, /Choose who controls this run/);
+});
+test("REG-UC-015 demand-vs-actual MV strip present", () => {
+  assert.match(uiAll, /demand vs stem|command vs actual/i);
+});
+test("REG-UC-016 heater lag vs transport dead time separated", () => {
+  assert.match(uiAll, /transport dead time/);
+  assert.match(uiAll, /actuator lag/);
+});

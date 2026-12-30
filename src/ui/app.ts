@@ -75,7 +75,7 @@ const DECK: Record<UnitId, DeckCopy> = {
    every line, one bold PV value. viewBox 320x370; nothing crosses a label. */
 
 const INK = "#000000", CRIMSON = "#E00122", EMERALD = "#15803D", AMBER = "#D97706";
-const GREY = "#737373", LGREY = "#D4D4D4", SURFACE = "#F8FAFC", WHITE = "#FFFFFF";
+const GREY = "#737373", DGREY = "#404040", LGREY = "#D4D4D4", SURFACE = "#F8FAFC", WHITE = "#FFFFFF";
 
 const pipe = (d: string, colour = INK): string =>
   `<path d="${d}" fill="none" stroke="${colour}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -334,13 +334,25 @@ function drawChart(): void {
     ctx.stroke();
     ctx.restore();
   };
-  // ghost benchmarks under the live trace (Unit 4 showdown evidence)
+  // ghost benchmarks under the live trace (Unit 4 showdown evidence):
+  // PID = dark-grey dashed, MPC = black dotted — distinct from each other,
+  // from the solid live PV trace, and from the amber MV strip.
   if (unit === 4) {
     for (const ghost of ensureGhosts()) {
+      const isPid = ghost.mode === "pid";
       trace(
         ghost.points.map((p) => ({ t: p.t, v: p.pv })),
-        ghost.mode === "pid" ? GREY : AMBER, 2, ghost.mode === "pid" ? [2, 4] : [9, 4], 0.75,
+        isPid ? DGREY : INK, isPid ? 2.2 : 2.6, isPid ? [9, 5] : [2, 4], 0.9,
       );
+      const end = ghost.points[ghost.points.length - 1];
+      if (end) {
+        ctx.save();
+        ctx.font = "700 11px Inter, system-ui, sans-serif";
+        ctx.fillStyle = isPid ? DGREY : INK;
+        ctx.textAlign = "right";
+        ctx.fillText(isPid ? "PID ghost" : "MPC ghost", x(end.t) - 4, y(end.pv) + (isPid ? 16 : -8));
+        ctx.restore();
+      }
     }
   }
   // setpoint dashed, drawn after the band so it stays visible through it
@@ -401,6 +413,8 @@ function render(): void {
   ($("mpc-disclosure") as HTMLElement).hidden = unit !== 4;
   ($("mode-row") as HTMLElement).hidden = unit !== 4;
   ($("ghost-row") as HTMLElement).hidden = unit !== 4;
+  ($("legend-pid") as HTMLElement).hidden = unit !== 4;
+  ($("legend-mpc") as HTMLElement).hidden = unit !== 4;
 
   $("hud-timer").textContent = `${fmt(state.tS, 1)} / ${fmt(state.durationS, 0)} s`;
   $("hud-score").textContent = fmt(Math.round(finite(state.score)), 0);

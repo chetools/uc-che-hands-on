@@ -66,13 +66,15 @@
         <span class="ghost-chip manual" id="ghost-manual">Manual (you, live): 0 pts</span>
         <span class="ghost-chip pid" id="ghost-pid">PID benchmark: — pts</span>
         <span class="ghost-chip mpc" id="ghost-mpc">MPC benchmark: — pts</span>
-        <span class="ghost-note">Ghost traces = PID / MPC runs on this same seed, precomputed.</span>
+        <span class="ghost-note">Same seed, precomputed.</span>
       </div>
       <div id="chart-legend">
         <span><i class="swatch pv"></i>Process value</span>
         <span><i class="swatch sp"></i>Setpoint</span>
         <span><i class="swatch band"></i>Target band (scores)</span>
         <span><i class="swatch trip"></i>Hard trip — run ends</span>
+        <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>
+        <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost</span>
         <span id="message" class="message"></span>
       </div>
     </section>
