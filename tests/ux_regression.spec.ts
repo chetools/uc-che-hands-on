@@ -344,7 +344,7 @@ test("REG-UC-051 post-run engineering scorecard fields", () => {
   assert.match(uiAll, /Engineering scorecard/);
   assert.match(uiAll, /Valve travel/);
   assert.match(uiAll, /Closest trip margin/);
-  assert.match(uiAll, /Peak overshoot beyond band/);
+  assert.match(uiAll, /Peak overshoot/);
   assert.match(uiAll, /causalDiagnosis/);
 });
 test("REG-UC-052 U2 no low trip drawn (tripLow -Infinity filtered)", () => {
@@ -368,7 +368,7 @@ test("REG-UC-055 CSTR mimic relayout cells", () => {
   assert.match(uiAll, /More coolant → temperature falls", "middle", INK, 12\.5, 700/);
 });
 test("REG-UC-056 scorecard below banner, PV clipping indicator", () => {
-  assert.match(uiAll, /#scorecard \{\n    top: auto; left: 14px; right: auto; bottom: 100px;/);
+  assert.match(uiAll, /#scorecard \{\n    top: 124px; bottom: auto; left: 14px; right: auto;/);
   assert.match(uiAll, /off-scale\)/);
   assert.match(uiAll, /Trace clipping indicator/);
 });
@@ -415,7 +415,7 @@ test("REG-UC-064 objective disclosure drawer and scorecard", () => {
   assert.match(uiAll, /score is time-in-band only/);
   assert.match(uiAll, /valve travel\/overshoot reported unscored/);
   assert.match(uiAll, /not the identical objective/);
-  assert.match(uiAll, /Time-in-band only \(−100 if tripped\); valve travel\/overshoot unscored/);
+  assert.match(uiAll, /Time-in-band only; travel\/overshoot unscored/);
 });
 test("REG-UC-065 drawer equations and parameters per unit", () => {
   assert.match(uiAll, /k0 = 1\.3431e8 \/s, Ea\/R = 8000 K/);
@@ -455,14 +455,14 @@ test("REG-UC-071 viewport-fit assertion every capture state", () => {
   assert.match(uiAll, /#app \{ width: 100%; \}/);
 });
 test("REG-UC-072 scorecard inside viewport, rows wrap", () => {
-  assert.match(uiAll, /width: min\(292px, calc\(100% - 28px\)\)/);
+  assert.match(uiAll, /width: min\(470px, calc\(100% - 28px\)\)/);
   assert.match(uiAll, /#scorecard-rows dt, #scorecard-rows dd/);
   assert.match(uiAll, /overflow-wrap: anywhere; white-space: normal/);
 });
 test("REG-UC-073 reactor labels clear, CA pill inside vessel", () => {
   assert.match(uiAll, /label\(14, 254, "COOLANT"\)/);
-  assert.match(uiAll, /rotate\(-90 268 238\)">JACKET OUT/);
-  assert.match(uiAll, /<rect x="124" y="140" width="80" height="110"/);
+  assert.match(uiAll, /rotate\(-90 306 238\)">JACKET OUT/);
+  assert.match(uiAll, /<rect x="118" y="140" width="92" height="110"/);
   assert.match(uiAll, /id="m-conv-label"/);
 });
 test("REG-UC-074 drawer 46% scrollable, disclosure top", () => {
@@ -578,7 +578,7 @@ test("REG-UC-092 drawer top, scrollbar, close, 42 percent", () => {
 });
 test("REG-UC-093 scorecard grade, reset action, single banner", () => {
   assert.match(uiAll, /id="scorecard-grade"/);
-  assert.match(uiAll, /par ~\$\{par\}: the trip ended it early \(−100 penalty\)/);
+  assert.match(uiAll, /par ~\$\{par\} · trip ended it early \(−100\)/);
   assert.match(uiAll, /id="btn-scorecard-reset"/);
   assert.match(uiAll, /Reset — run it again/);
   assert.doesNotMatch(uiAll, /SAFETY TRIP — tank overflow/);
@@ -635,7 +635,7 @@ test("REG-UC-103 trip penalty in solver, drawer, scorecard, banner", () => {
   assert.match(uiAll, /const TRIP_PENALTY_PTS = 100;/);
   assert.match(uiAll, /state\.score = Math\.max\(0, state\.score - TRIP_PENALTY_PTS\)/);
   assert.match(uiAll, /100 pt penalty if you trip/);
-  assert.match(uiAll, /Trip penalty", "−100 pts, remaining run forfeited"/);
+  assert.match(uiAll, /Trip penalty", "−100 pts; run forfeited"/);
   assert.match(uiAll, /after −100 trip penalty/);
   assert.match(uiAll, /timeInSpecS: number;/);
 });
@@ -758,7 +758,7 @@ test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped
 test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
   assert.match(uiAll, /#drawer \{ top: 132px; max-height: calc\(100% - 146px\); \}/);
   assert.doesNotMatch(uiAll, /drawer-scroll-cue/);
-  assert.match(uiAll, /bottom: 146px; max-height: calc\(100% - 270px\);/);
+  assert.match(uiAll, /max-height: none; overflow: visible; padding: 8px 12px;/);
 });
 test("REG-UC-127 speed live multiplier, one message home", () => {
   assert.match(uiAll, /practiceNotice = `Speed \$\{speed\}× — this run is now Practice/);
@@ -812,7 +812,7 @@ test("REG-UC-134 deterministic geometry gate 0/0/0 both viewports", () => {
   const gate = read("harness/geometry_gate.py");
   assert.match(gate, /VIEWPORTS = \[\(1280, 720\), \(1366, 768\)\]/);
   assert.match(gate, /MIN_CLEARANCE_PX = 4/);
-  assert.match(gate, /PASS \(0\/0\/0\)/);
+  assert.match(gate, /PASS \(0\/0\/0\/0\/0\)/);
 });
 test("REG-UC-135 legend message wraps in card, toggle buttons wrap", () => {
   assert.match(uiAll, /#chart-legend #message \{\n    flex: 1 1 100%;/);
@@ -824,4 +824,24 @@ test("REG-UC-136 host-font slack: Start share + legend reclaim", () => {
   assert.match(uiAll, /#run-controls #btn-start \{ flex: 1\.6; padding-left: 8px; padding-right: 8px; \}/);
   assert.match(uiAll, /#mv-chart \{ height: 26px; min-height: 26px; \}/);
   assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+});
+
+test("REG-UC-137 MV strip: no stacked 100/0 labels, range in title", () => {
+  assert.match(uiAll, /demand vs stem \(0–100%\)/);
+  assert.match(uiAll, /command vs actual power \(0–100%\)/);
+  assert.doesNotMatch(uiAll, /ctx\.fillText\(String\(v\), PAD_L - 7/);
+});
+test("REG-UC-138 CSTR jacket pipe far right, CA clears inner walls", () => {
+  assert.match(uiAll, /M 228 170 L 288 170 L 288 326/);
+  assert.match(uiAll, /<rect x="100" y="126" width="128" height="170"/);
+  assert.match(uiAll, /<rect x="112" y="138" width="104" height="146"/);
+  const gate = read("harness/geometry_gate.py");
+  assert.match(gate, /svg_path_text_collision/);
+});
+test("REG-UC-139 scorecard fits below banner, no scroll-clip", () => {
+  assert.match(uiAll, /grid-template-columns: 1fr 1fr; column-gap: 18px;/);
+  assert.match(uiAll, /card\.style\.top = `\$\{banner\.offsetTop \+ banner\.offsetHeight \+ 6\}px`;/);
+  const gate = read("harness/geometry_gate.py");
+  assert.match(gate, /card_scroll_clip/);
+  assert.match(gate, /PASS \(0\/0\/0\/0\/0\)/);
 });

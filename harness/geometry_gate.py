@@ -23,8 +23,28 @@ and FAILS (exit nonzero) on any of:
             < 4px on the other axis. (Overlapping siblings are
             reported as overlaps, not double-counted as spacing.)
 
-Prints per-state and total counts (overlaps/clips/spacing) plus the
-top offenders with element descriptors, deduplicated across states.
+  svg_path_text_collisions (M2 r5 ratchet)
+            a stroke-only SVG path/line/polyline/rect in a mimic whose
+            sampled stroke centreline (expanded by half the client
+            stroke width) intersects an SVG <text> bbox. Declared
+            exclusions, principled not per-element: (1) filled shapes
+            (fill != none) are backgrounds/containers/bars/slices/
+            arrowheads/valve+pump bodies -- text on or inside them is
+            the design, only stroke-only pipes/outlines/coils/lines
+            can strike a label; (2) a collision occluded by an opaque
+            (effective opacity >= 0.9) filled shape drawn between the
+            stroke and the text covering >=95% of the text bbox (the
+            CSTR readout box over the agitator, pump body over the
+            outflow pipe) is not visible and does not count.
+  card_scroll_clips (M2 r5 ratchet)
+            visible #scorecard with scrollHeight > clientHeight + 1
+            or scrollWidth > clientWidth + 1 (rows scroll-clipped),
+            or scorecard bbox overlapping the #banner bbox.
+
+Prints per-state and total counts
+(overlaps/clips/spacing/svg_path_text_collisions/card_scroll_clips)
+plus the top offenders with element descriptors, deduplicated
+across states.
 
 Run (nvidia4060, uv cache):
   uv run --no-project --offline --with playwright python harness/geometry_gate.py --port 8131
@@ -144,7 +164,98 @@ COLLECT_JS = r"""
       svgBox,
     });
   }
-  return { iw: window.innerWidth, ih: window.innerHeight, items: out };
+  // ---- M2 r5: SVG stroke-vs-text + scorecard scroll-clip ----
+  const order = new Map([...document.querySelectorAll('*')].map((el, i) => [el, i]));
+  const effOp = (el) => {
+    let o = 1;
+    for (let n = el; n; n = n.parentElement)
+      o *= parseFloat(getComputedStyle(n).opacity || '1');
+    return o;
+  };
+  const visible = (el) => {
+    const st = getComputedStyle(el);
+    return st.display !== 'none' && st.visibility !== 'hidden'
+      && effOp(el) > 0 && !el.closest('[hidden]');
+  };
+  const svgTexts = [...document.querySelectorAll('svg text')].filter(visible)
+    .map(el => { const r = el.getBoundingClientRect();
+      return { desc: describe(el), box: [r.left, r.top, r.right, r.bottom],
+               order: order.get(el) }; })
+    .filter(t => t.box[2] > t.box[0] && t.box[3] > t.box[1]);
+  const toClient = (el, x, y) => {
+    const pt = new DOMPoint(x, y).matrixTransform(el.getScreenCTM());
+    return [pt.x, pt.y];
+  };
+  const svgShapes = [], occluders = [];
+  for (const el of document.querySelectorAll(
+      'svg path, svg line, svg polyline, svg rect, svg circle')) {
+    if (!visible(el)) continue;
+    const st = getComputedStyle(el);
+    const fill = st.fill, stroke = st.stroke;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 && r.height <= 0) continue;
+    // Opaque filled shape: candidate occluder (readout box, pump body).
+    const fillOp = parseFloat(st.fillOpacity || '1');
+    if (fill && fill !== 'none' && effOp(el) * fillOp >= 0.9) {
+      occluders.push({ desc: describe(el), order: order.get(el),
+        box: [r.left, r.top, r.right, r.bottom] });
+    }
+    if (el.tagName === 'circle') continue;  // gate scope: path/line/polyline/rect
+    if (!stroke || stroke === 'none') continue;
+    // Declared: filled = background/container/bar. <line> has no
+    // fill area (computed fill is meaningless), so lines always count.
+    if (el.tagName !== 'line' && fill && fill !== 'none') continue;
+    const sw = parseFloat(st.strokeWidth || '0');
+    if (!(sw > 0)) continue;
+    // Client stroke width: scale by svg client/viewBox ratio.
+    const svg = el.closest('svg');
+    const vb = svg && svg.viewBox.baseVal;
+    const scale = vb && vb.width ? svg.getBoundingClientRect().width / vb.width : 1;
+    let pts = [];
+    if (el.tagName === 'path') {
+      const total = el.getTotalLength();
+      const steps = Math.max(2, Math.min(400, Math.ceil(total / 2)));
+      for (let k = 0; k <= steps; k++) {
+        const p = el.getPointAtLength(total * k / steps);
+        pts.push(toClient(el, p.x, p.y));
+      }
+    } else if (el.tagName === 'line') {
+      pts = [toClient(el, +el.getAttribute('x1'), +el.getAttribute('y1')),
+             toClient(el, +el.getAttribute('x2'), +el.getAttribute('y2'))];
+    } else if (el.tagName === 'polyline') {
+      pts = el.points && [...el.points].map(p => toClient(el, p.x, p.y));
+    } else if (el.tagName === 'rect') {
+      const x = +el.getAttribute('x'), y = +el.getAttribute('y');
+      const w = +el.getAttribute('width'), h = +el.getAttribute('height');
+      pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]]
+        .map(([px, py]) => toClient(el, px, py));
+    }
+    // Densify segment endpoints (line/polyline/rect) to <=2px steps.
+    const dense = [];
+    for (let k = 0; k + 1 < pts.length; k++) {
+      const [ax, ay] = pts[k], [bx, by] = pts[k + 1];
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 2));
+      for (let j = 0; j < n; j++)
+        dense.push([ax + (bx - ax) * j / n, ay + (by - ay) * j / n]);
+    }
+    if (pts.length) dense.push(pts[pts.length - 1]);
+    svgShapes.push({ desc: describe(el), order: order.get(el),
+      halfStroke: sw * scale / 2, pts: dense });
+  }
+  const cardEl = document.querySelector('#scorecard');
+  const bannerEl = document.querySelector('#banner');
+  let card = null;
+  if (cardEl && !cardEl.hidden && visible(cardEl)) {
+    const cr = cardEl.getBoundingClientRect();
+    const br = bannerEl ? bannerEl.getBoundingClientRect() : null;
+    card = { box: [cr.left, cr.top, cr.right, cr.bottom],
+      scroll: [cardEl.scrollWidth, cardEl.clientWidth,
+               cardEl.scrollHeight, cardEl.clientHeight],
+      bannerBox: br && bannerEl.textContent.trim()
+        ? [br.left, br.top, br.right, br.bottom] : null };
+  }
+  return { iw: window.innerWidth, ih: window.innerHeight, items: out,
+           svgTexts, svgShapes, occluders, card };
 }
 """
 
@@ -212,6 +323,49 @@ def analyse(state: str, data: dict) -> list[dict]:
                     gap = max(at - bb, bt - ab)
                     add("spacing", a["desc"], b["desc"],
                         f"sibling vertical gap {gap:.1f}px < {MIN_CLEARANCE_PX}px")
+
+    # M2 r5: SVG stroke-only shape centreline vs SVG text bbox.
+    for shape in data.get("svgShapes", []):
+        half = shape["halfStroke"] + 0.5
+        for text in data.get("svgTexts", []):
+            l, t, r, b = text["box"]
+            hit = any(l - half <= px <= r + half and t - half <= py <= b + half
+                      for px, py in shape["pts"])
+            if not hit:
+                continue
+            # Declared occlusion: opaque filled shape drawn between
+            # stroke and text covering >=95% of the text bbox.
+            area = max(1e-9, (r - l) * (b - t))
+            occluded = False
+            for occ in data.get("occluders", []):
+                if not (shape["order"] < occ["order"] < text["order"]):
+                    continue
+                ol, ot, orr, ob = occ["box"]
+                cover = (max(0, min(r, orr) - max(l, ol))
+                         * max(0, min(b, ob) - max(t, ot))) / area
+                if cover >= 0.95:
+                    occluded = True
+                    break
+            if not occluded:
+                add("svg_path_text_collision", shape["desc"], text["desc"],
+                    "stroke centreline intersects text bbox "
+                    f"(half-stroke {shape['halfStroke']:.1f}px)")
+
+    # M2 r5: scorecard scroll-clip + banner overlap.
+    card = data.get("card")
+    if card:
+        sw, cw, sh, ch = card["scroll"]
+        if sh > ch + 1 or sw > cw + 1:
+            add("card_scroll_clip", "#scorecard", "scroll",
+                f"scroll {sw}x{sh} > client {cw}x{ch}")
+        if card.get("bannerBox"):
+            cl, ct, cr, cb = card["box"]
+            bl, bt, br, bb = card["bannerBox"]
+            ox = min(cr, br) - max(cl, bl)
+            oy = min(cb, bb) - max(ct, bt)
+            if ox > 0.5 and oy > 0.5:
+                add("card_scroll_clip", "#scorecard", "#banner",
+                    f"overlaps banner {ox:.1f}x{oy:.1f}px")
     return violations
 
 
@@ -304,7 +458,9 @@ def main() -> int:
         counts = collections.Counter(v["kind"] for v in found)
         print(f"{state}: elements={len(data['items'])} "
               f"overlaps={counts['overlap']} clips={counts['clip']} "
-              f"spacing={counts['spacing']}")
+              f"spacing={counts['spacing']} "
+              f"svg_path_text_collisions={counts['svg_path_text_collision']} "
+              f"card_scroll_clips={counts['card_scroll_clip']}")
         all_violations.extend(found)
 
     try:
@@ -323,7 +479,9 @@ def main() -> int:
     totals = collections.Counter(v["kind"] for v in all_violations)
     print(f"\nGeometry gate: {states} states, "
           f"overlaps={totals['overlap']} clips={totals['clip']} "
-          f"spacing={totals['spacing']}")
+          f"spacing={totals['spacing']} "
+          f"svg_path_text_collisions={totals['svg_path_text_collision']} "
+          f"card_scroll_clips={totals['card_scroll_clip']}")
     if all_violations:
         offenders = collections.Counter(
             (v["kind"], v["a"], v["b"]) for v in all_violations)
@@ -340,7 +498,7 @@ def main() -> int:
             {"states": states, "totals": dict(totals),
              "violations": all_violations}, indent=1))
     ok = not all_violations
-    print("Geometry gate:", "PASS (0/0/0)" if ok else "FAIL")
+    print("Geometry gate:", "PASS (0/0/0/0/0)" if ok else "FAIL")
     return 0 if ok else 1
 
 

@@ -106,27 +106,27 @@ const DECK: Record<UnitId, DeckCopy> = {
     demandLabel: "Demand", actualLabel: "Stem",
     note: "Thumb = demand · shaded bar = stem lagging behind",
     scaleLow: "0% closed", scaleHigh: "100% open",
-    aria: "Inflow valve demand percent", mvLabel: "Valve demand vs stem %",
+    aria: "Inflow valve demand percent", mvLabel: "Valve demand vs stem (0–100%)",
   },
   2: {
     demandLabel: "Commanded power", actualLabel: "Actual power",
     note: "Thumb = command · shaded bar = actual power lagging",
     scaleLow: "0% off", scaleHigh: "100% full power",
-    aria: "Heater commanded power percent", mvLabel: "Heater command vs actual power %",
+    aria: "Heater commanded power percent", mvLabel: "Heater command vs actual power (0–100%)",
   },
   3: {
     demandLabel: "Demand", actualLabel: "Stem",
     note: "Thumb = demand · shaded bar = stem · more coolant = colder",
     scaleLow: "0% closed · warmer", scaleHigh: "100% open · colder",
     aria: "Coolant valve demand percent — more coolant makes the reactor colder",
-    mvLabel: "Coolant demand vs stem %",
+    mvLabel: "Coolant demand vs stem (0–100%)",
   },
   4: {
     demandLabel: "Demand", actualLabel: "Stem",
     note: "Thumb = demand · shaded bar = stem · more coolant = colder",
     scaleLow: "0% closed · warmer", scaleHigh: "100% open · colder",
     aria: "Coolant valve demand percent — more coolant makes the reactor colder",
-    mvLabel: "Coolant demand vs stem %",
+    mvLabel: "Coolant demand vs stem (0–100%)",
   },
 };
 
@@ -211,7 +211,7 @@ function thermalMimic(): string {
     ${label(270, 144, "SENSOR", "end")}
     ${label(306, 270, "OUTLET", "end", GREY, 12, 700)}
     <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
-    ${label(75, 293, "heater lag ~1.65 s", "middle", GREY, 11)}
+    ${label(75, 301, "heater lag ~1.65 s", "middle", GREY, 11)}
     <path d="M 122 276 L 122 286 L 292 286 L 292 276" fill="none" stroke="${GREY}" stroke-width="2"/>
     ${label(207, 304, "6.5 s transport dead time", "middle", GREY, 11)}
     <g id="m-heat-front" opacity="0">
@@ -242,23 +242,23 @@ function cstrMimic(): string {
     ${arrow(52, 100, 0)}${arrow(140, 116, 90)}
     ${pipe("M 190 126 L 190 100 L 302 100")}
     ${arrow(262, 100, 0)}
-    <rect x="108" y="126" width="112" height="170" rx="24" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
-    <rect id="m-glow" x="120" y="138" width="88" height="146" rx="16" fill="${AMBER}" opacity="0.35"/>
-    <rect x="120" y="138" width="88" height="146" rx="16" fill="none" stroke="${INK}" stroke-width="3"/>
+    <rect x="100" y="126" width="128" height="170" rx="24" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
+    <rect id="m-glow" x="116" y="138" width="96" height="146" rx="16" fill="${AMBER}" opacity="0.35"/>
+    <rect x="112" y="138" width="104" height="146" rx="16" fill="none" stroke="${INK}" stroke-width="3"/>
     <g id="m-agitator" stroke="${INK}" stroke-width="4">
       <line x1="164" y1="126" x2="164" y2="262"/>
       <line x1="136" y1="246" x2="192" y2="246"/>
       <line x1="142" y1="262" x2="186" y2="262"/>
     </g>
-    <rect x="124" y="140" width="80" height="110" rx="8" fill="${WHITE}" opacity="0.94"/>
+    <rect x="118" y="140" width="92" height="110" rx="8" fill="${WHITE}" opacity="0.94"/>
     <text id="m-pv-label" x="164" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="${INK}">—</text>
     ${label(164, 182, "REACTOR TEMP", "middle", GREY, 9.5)}
     <text id="m-ca-label" x="164" y="202" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">CA — mol/L</text>
     <text id="m-conv-label" x="164" y="222" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">conv —</text>
     ${label(164, 240, "vs current feed", "middle", GREY, 9)}
-    ${pipe("M 220 170 L 252 170 L 252 326", LGREY)}
-    ${arrow(252, 324, 90)}
-    <text x="268" y="238" text-anchor="middle" font-size="11" fill="${GREY}" transform="rotate(-90 268 238)">JACKET OUT</text>
+    ${pipe("M 228 170 L 288 170 L 288 326", LGREY)}
+    ${arrow(288, 324, 90)}
+    <text x="306" y="238" text-anchor="middle" font-size="11" fill="${GREY}" transform="rotate(-90 306 238)">JACKET OUT</text>
     ${label(14, 254, "COOLANT")}
     ${pipe("M 14 292 L 124 292 L 124 284")}
     ${arrow(96, 292, 0)}${arrow(124, 286, -90)}
@@ -792,10 +792,11 @@ function drawMvStrip(): void {
   const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
   const y = (v: number): number => padT + (1 - clamp(v, 0, 100) / 100) * plotH;
   ctx.font = "10px Inter, system-ui, sans-serif";
-  ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1; ctx.textAlign = "right";
+  ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1;
+  // No canvas 100/50/0 y labels: at 26px strip height they stack and
+  // overlap; the (0-100%) range lives in the strip title instead.
   for (const v of [0, 50, 100]) {
     ctx.beginPath(); ctx.moveTo(PAD_L, y(v)); ctx.lineTo(PAD_L + plotW, y(v)); ctx.stroke();
-    ctx.fillText(String(v), PAD_L - 7, y(v) + 3);
   }
   ctx.strokeStyle = GREY;
   ctx.strokeRect(PAD_L, padT, plotW, plotH);
@@ -1024,6 +1025,11 @@ function render(): void {
   const showCard = phase === "finished" && !scorecardDismissed;
   card.hidden = !showCard;
   if (showCard) {
+    // Sit directly below the measured banner (trip/done), never over
+    // it, whatever height the banner wrapped to. CSS top is fallback.
+    card.style.top = `${banner.offsetTop + banner.offsetHeight + 6}px`;
+  }
+  if (showCard) {
     const grossPts = Math.round(finite(state.timeInSpecS) * 10);
     const penaltyPts = state.tripped ? DESIGN.tripPenaltyPts : 0;
     const rows: [string, string][] = [
@@ -1031,20 +1037,20 @@ function render(): void {
         `${grossPts} gross − ${penaltyPts} trip penalty = ${Math.max(0, grossPts - penaltyPts)} (floor 0)`],
       ["Score", `${fmt(Math.floor(finite(state.score)), 0)} pts (par ~${PAR_PTS[unit]})`],
       ["Time in spec", `${fmt(finite(state.timeInSpecS), 1)} s of ${fmt(state.durationS, 0)} s`],
-      ...(state.tripped ? [["Trip penalty", "−100 pts, remaining run forfeited"] as [string, string]] : []),
+      ...(state.tripped ? [["Trip penalty", "−100 pts; run forfeited"] as [string, string]] : []),
       ["Valve travel", `${fmt(finite(state.valveTravelPct), 0)} %-points`],
       ["Closest trip margin", `${fmt(finite(state.closestTripMargin), 1)} ${state.pvUnit}`],
-      ["Peak overshoot beyond band", `${fmt(finite(state.peakOvershoot), 1)} ${state.pvUnit}`],
+      ["Peak overshoot", `${fmt(finite(state.peakOvershoot), 1)} ${state.pvUnit}`],
       ["Seed", `#${currentSeed} (${seedMode})`],
-      ["Attempt", practice ? "Practice — rehearsed (paused, speed changed, or same-seed retry)" : "Scored attempt"],
-      ["Scoring", "Time-in-band only (−100 if tripped); valve travel/overshoot unscored"],
+      ["Attempt", practice ? "Practice — rehearsed" : "Scored attempt"],
+      ["Scoring", "Time-in-band only; travel/overshoot unscored"],
     ];
     $("scorecard-rows").innerHTML = rows
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const finalScore = Math.floor(finite(state.score));
     const par = PAR_PTS[unit];
     $("scorecard-grade").textContent = state.tripped
-      ? `${finalScore} pts — par ~${par}: the trip ended it early (−100 penalty).`
+      ? `${finalScore} pts — par ~${par} · trip ended it early (−100).`
       : finalScore >= par
         ? `${finalScore} pts — par ~${par}: par beaten. ${unit === 4 ? "Now beat the machine." : "Try a fresh seed."}`
         : `${finalScore} pts — par ~${par}: ${par - finalScore} pts short of par.`;

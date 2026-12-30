@@ -1537,6 +1537,39 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-136"
+    },
+    {
+      "id": "UC-137",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Mini MV strip stacked canvas 100/50/0 y labels overlapped at 26px strip height: canvas labels removed (gridlines kept), range moved to strip title (0-100%) on all units",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-137"
+    },
+    {
+      "id": "UC-138",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "CSTR JACKET OUT pipe (x252) crossed GEN/REM value text and CA text touched inner vessel walls: vessel widened (inner 112..216, CA margin ~13px), jacket pipe rerouted far right x288 with label x306, heater-lag label clear of dead-time bracket; gate ratcheted with sampled SVG stroke-centreline vs text-bbox collisions (declared exclusions: filled background/container/bar shapes, >=95% opaque occlusion)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-138"
+    },
+    {
+      "id": "UC-139",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Debrief scorecard scroll-clipped (content 638px in 221px scroll box, Trip penalty row hidden): compact two-column row grid at 470px, overflow visible, positioned below measured banner, scrollHeight==clientHeight, ends above MV strip; gate ratcheted with card_scroll_clips (scroll size + banner overlap), gate now 0/0/0/0/0",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-139"
     }
   ]
 }

@@ -832,3 +832,36 @@ html, body { max-width: 100%; }
   #run-controls .btn-row button { padding-top: 7px; padding-bottom: 7px; }
   #run-controls .toggle-row button { padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* ---------- M2 r5: scorecard fits, no scroll-clip ----------
+   Measured debrief at 1280x720: card content scrollHeight 638 in a
+   221px scroll box (rows wrapped dt-over-dd at 300px wide), so the
+   Trip penalty row was scroll-clipped. Card is now a compact
+   two-column row grid (arithmetic full width) at 470px, positioned
+   by app.ts directly below the measured banner, overflow visible:
+   every row incl. Trip penalty is on screen, scrollHeight ==
+   clientHeight. Gate: card_scroll_clips in geometry_gate.py. */
+@media (min-width: 1025px) {
+  #scorecard {
+    top: 124px; bottom: auto; left: 14px; right: auto;
+    width: min(470px, calc(100% - 28px));
+    max-height: none; overflow: visible; padding: 8px 12px;
+  }
+  #scorecard h3 { font-size: 13px; line-height: 1.2; margin-bottom: 4px; }
+  #scorecard-grade { font-size: 12px; line-height: 1.25; margin-bottom: 3px; }
+  #scorecard-rows {
+    display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px;
+  }
+  #scorecard-rows > div {
+    flex-wrap: nowrap; gap: 8px; font-size: 11px; line-height: 1.25;
+    padding: 1px 0;
+  }
+  #scorecard-rows > div:first-child, #scorecard-rows > div:last-child { grid-column: 1 / -1; }
+  #scorecard-rows dt { flex: none; }
+  #scorecard-rows dd { text-align: right; }
+  #scorecard-diagnosis { font-size: 11px; line-height: 1.25; margin: 4px 0; }
+  .scorecard-actions { flex-wrap: nowrap; }
+  .scorecard-actions button {
+    font-size: 11.5px; padding: 4px 8px; white-space: nowrap;
+  }
+}
