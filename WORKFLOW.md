@@ -43,3 +43,6 @@ Step 0 started in a fresh local git repository (public repo `chetools/uc-che-han
 
 ## Backlog
 - (empty)
+
+## M1 status 2026-12-30
+M1 student-feel build complete on `feat/m1-student-feel`, fast-forwarded to main: pure solvers Units 1-4 + PID/MPC, shared shell UI, sync seam stub, Tier 3 harness. Gates: 58/58 tests, clean-room PASS, Role 1a 8/8 + Role 1b 4/4 on nvidia4060. Blind audit round 1 P0=0/P1=16/P2=10, all P1 fixed + ratcheted (UC-001..016); blind re-audit P0=0/P1=16/P2=12, all P1 fixed in a targeted third pass (UC-017..032, deviation from 2-pass cap recorded in the M1 return) and verified by recapture + coordinator inspection; no third blind round per bounded-audit rule, residual P2s backlogged. Next: Carlos playtest for feel/difficulty; teacher panel/leaderboard/sync after.
