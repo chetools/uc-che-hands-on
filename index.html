@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UC CHE Hands-On — Process Control Competition</title>
+<link rel="stylesheet" href="dist/ui/styles.css">
+</head>
+<body>
+<div id="app" data-calc-status="loading">
+  <header id="hud" data-surface="global_chrome">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div class="brand-text">
+        <strong>UC CHE Hands-On</strong>
+        <span>Process control competition</span>
+      </div>
+    </div>
+    <label class="pseudonym" data-surface="lobby_join">
+      <span>Pseudonym</span>
+      <input id="pseudonym" type="text" maxlength="24" autocomplete="off"
+             placeholder="e.g. Bearcat-7" aria-label="Your pseudonym (stays on this device)">
+    </label>
+    <nav id="unit-switcher" data-surface="competition_hud" aria-label="Choose unit"></nav>
+    <div class="hud-stats" data-surface="competition_hud">
+      <div class="hud-stat"><span class="hud-label">Time</span><span id="hud-timer" class="hud-value">0.0 s</span></div>
+      <div class="hud-stat"><span class="hud-label">Time-in-spec score</span><span id="hud-score" class="hud-value">0</span></div>
+      <div id="safety-pill" class="safety-pill ok" role="status">SAFE</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="mimic-panel" class="panel" data-surface="process_mimic" aria-label="Process mimic">
+      <h2 id="mimic-title">Process</h2>
+      <div id="mimic"></div>
+      <p id="mimic-caption" class="caption"></p>
+    </section>
+
+    <section id="trend-panel" class="panel" data-surface="trend_chart">
+      <div id="unit-head">
+        <div>
+          <h1 id="unit-title">Loading…</h1>
+          <p id="unit-subtitle"></p>
+        </div>
+        <div id="readouts" aria-live="off">
+          <div class="readout"><span id="pv-label">PV</span><strong id="pv-value">—</strong></div>
+          <div class="readout"><span>Setpoint</span><strong id="sp-value">—</strong></div>
+          <div class="readout"><span>Target band</span><strong id="band-value">—</strong></div>
+        </div>
+      </div>
+      <p id="briefing"></p>
+      <p id="mpc-disclosure" hidden>
+        <strong>Fair-play disclosure:</strong> the MPC knows the reactor model and sees
+        disturbances coming before they hit. You and the PID do not — you only see the
+        temperature as it moves. That information gap is the lesson of this unit.
+      </p>
+      <div id="banner" role="alert" aria-live="polite"></div>
+      <canvas id="chart" aria-label="Strip chart of process value against setpoint, target band, and trip lines"></canvas>
+      <div id="chart-legend">
+        <span><i class="swatch pv"></i>Process value</span>
+        <span><i class="swatch sp"></i>Setpoint</span>
+        <span><i class="swatch band"></i>Target band (scores)</span>
+        <span><i class="swatch trip"></i>Hard trip — run ends</span>
+        <span id="message" class="message"></span>
+      </div>
+    </section>
+  </main>
+
+  <footer id="deck" class="panel" data-surface="operator_controls">
+    <div id="mode-row" hidden>
+      <span class="deck-label">Controller</span>
+      <div id="mode-switcher" role="group" aria-label="Unit 4 controller mode"></div>
+    </div>
+    <div id="slider-block">
+      <div class="slider-head">
+        <label id="control-label" for="demand">Valve demand</label>
+        <span class="slider-note">Thumb = your demand · shaded bar = actual stem catching up (actuator lag)</span>
+        <span class="demand-stem">
+          <span>Demand <strong id="demand-value">—</strong></span>
+          <span>Stem <strong id="stem-value">—</strong></span>
+        </span>
+      </div>
+      <div id="slider-wrap">
+        <div id="slider-track" aria-hidden="true"><div id="stem-fill"></div></div>
+        <input id="demand" type="range" min="0" max="100" step="0.1" value="50"
+               aria-label="Valve demand percent">
+      </div>
+      <div class="slider-scale" aria-hidden="true"><span>0% closed</span><span>50%</span><span>100% open</span></div>
+    </div>
+    <div id="run-controls">
+      <div class="btn-row">
+        <button id="btn-start" type="button">Start run</button>
+        <button id="btn-pause" type="button">Pause</button>
+        <button id="btn-reset" type="button">Reset</button>
+      </div>
+      <p id="gate-hint" aria-live="polite"></p>
+    </div>
+  </footer>
+</div>
+<script type="module" src="dist/ui/app.js"></script>
+</body>
+</html>

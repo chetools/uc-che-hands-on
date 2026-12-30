@@ -1,0 +1,45 @@
+{
+  "_schema": {
+    "defect_classes": [
+      "gating",
+      "layout",
+      "copy",
+      "sync",
+      "domain"
+    ],
+    "description": "Tier 3 Branch A defect ledger. Entries are keyed by (surface_id, defect_class) with 2-touch hysteresis.",
+    "entry_fields": {
+      "confirmed": "boolean, true iff touches >= 2 or severity == P0",
+      "defect_class": "enum: gating | layout | copy | sync | domain",
+      "id": "string, unique, e.g. UC-001",
+      "regression_id": "string or null; required before status=ratcheted, must appear in tests/ux_regression.spec.ts",
+      "severity": "enum: P0 | P1 | P2",
+      "status": "enum: open | fixed | ratcheted | wontfix",
+      "surface_id": "enum: global_chrome | lobby_join | process_mimic | trend_chart | operator_controls | competition_hud | teacher_panel",
+      "title": "string, short defect statement",
+      "touches": "integer >= 1, independent observations of this finding"
+    },
+    "hysteresis_rule": "A finding needs 2 independent touches to open as confirmed, unless severity is P0 (confirmed on first touch). A first non-P0 touch is recorded with touches=1 and confirmed=false; a second independent touch of the same finding increments touches and sets confirmed=true. Fixed P0/P1 entries must gain a regression_id (a check in tests/ux_regression.spec.ts) before status may become ratcheted; ratcheted entries of any severity require a regression_id.",
+    "severities": [
+      "P0",
+      "P1",
+      "P2"
+    ],
+    "statuses": [
+      "open",
+      "fixed",
+      "ratcheted",
+      "wontfix"
+    ],
+    "surface_ids": [
+      "global_chrome",
+      "lobby_join",
+      "process_mimic",
+      "trend_chart",
+      "operator_controls",
+      "competition_hud",
+      "teacher_panel"
+    ]
+  },
+  "entries": []
+}
