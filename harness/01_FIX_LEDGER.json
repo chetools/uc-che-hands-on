@@ -1196,6 +1196,182 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-105"
+    },
+    {
+      "id": "UC-106",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U2 mimic text overlapped slices, OUTLET illegible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-106"
+    },
+    {
+      "id": "UC-107",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Slider explainer truncated everywhere",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-107"
+    },
+    {
+      "id": "UC-108",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Drawer clips itself, occludes game, READY reading forfeits score",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-108"
+    },
+    {
+      "id": "UC-109",
+      "surface_id": "competition_hud",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Scorecard occludes evidence, arithmetic hidden, no next action",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-109"
+    },
+    {
+      "id": "UC-110",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Idle legend clipped at panel bottom",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-110"
+    },
+    {
+      "id": "UC-111",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Speed state contradicts itself (banner vs button)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-111"
+    },
+    {
+      "id": "UC-112",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "PV saturated off-scale during trip approach, spec conflated with safe",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-112"
+    },
+    {
+      "id": "UC-113",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Par/win target buried, practice score unlabelled",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-113"
+    },
+    {
+      "id": "UC-114",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Binary scoring teaches edge-riding, downside unstated",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-114"
+    },
+    {
+      "id": "UC-115",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Fixed-seed rehearsal integrity uncontrolled",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-115"
+    },
+    {
+      "id": "UC-116",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Beat PID headline not like-for-like",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-116"
+    },
+    {
+      "id": "UC-117",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "PID/MPC/par unauditable in frame, drawer prose wall",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-117"
+    },
+    {
+      "id": "UC-118",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Conversion jumps as feed worsens, no mimic caveat",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-118"
+    },
+    {
+      "id": "UC-119",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 thermal model/delay accounting unauditable on screen",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-119"
+    },
+    {
+      "id": "UC-120",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "SP label struck through at step, initial SP unlabelled",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-120"
+    },
+    {
+      "id": "UC-121",
+      "surface_id": "operator_controls",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "Terminal-state controls look alive after trip; negative zero",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-121"
     }
   ]
 }

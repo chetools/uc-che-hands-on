@@ -25,7 +25,7 @@
     <nav id="unit-switcher" data-surface="competition_hud" aria-label="Choose unit"></nav>
     <div class="hud-stats" data-surface="competition_hud">
       <div class="hud-stat"><span class="hud-label">Time</span><span id="hud-timer" class="hud-value">0.0 s</span></div>
-      <div class="hud-stat"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
+      <div class="hud-stat score-stat"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span><span id="par-chip" class="par-chip">par ~497</span><span id="par-progress" aria-hidden="true"><i id="par-progress-fill"></i><i id="par-tick"></i></span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
       <div id="safety-pill" class="safety-pill ok" role="status">READY</div>
     </div>
   </header>
@@ -47,12 +47,13 @@
           <div class="readout"><span id="pv-label">PV</span><strong id="pv-value">—</strong></div>
           <div class="readout"><span>Setpoint</span><strong id="sp-value">—</strong></div>
           <div class="readout"><span>Target band</span><strong id="band-value">—</strong></div>
+          <div class="readout margin-readout"><span>Trip margin</span><span id="margin-gauge" aria-hidden="true"><i id="margin-fill"></i></span><strong id="margin-value">—</strong></div>
         </div>
       </div>
       <div id="mission-row">
         <p id="briefing"></p>
         <span id="attempt-chip" class="attempt-chip">Scored attempt</span>
-        <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood ▸</button>
+        <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood (practice if running) ▸</button>
       </div>
       <div id="drawer" hidden>
         <div class="drawer-head">
@@ -66,12 +67,17 @@
           The MPC sees the exact reactor model + current CA/temperature/actuator state and, via an
           upstream feed-concentration analyzer, previews feed disturbances over its full 30 s
           horizon before they hit. That information gap is the lesson of this unit.<br>
-          <span class="disclosure-detail">Rules: finish a Stage 1 run <em>you drive</em> to unlock
-          Stage 2 vs MPC. A PID-drive run is a demonstration and does not unlock Stage 2.
-          The MPC predicted path is shown only while the MPC drives — never during your run.
-          PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt with e = T − SP (coolant demand rises as temperature rises), Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s). MPC: 30 s horizon, re-optimised every 1 s, demand 0–100%, move penalty 0.002·Δmove². Preview extent: the feed analyzer previews feed disturbances over the full 30 s horizon. Full reproducibility detail in the drawer text below.</span>
+          <span class="disclosure-detail">Rules: finish a Stage 1 run <em>you drive</em> to unlock Stage 2 vs MPC; a PID-drive run is a demonstration and does not unlock Stage 2.<br>
+          MPC predicted path: shown only while the MPC drives — never during your run.<br>
+          PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP (coolant demand rises as temperature rises).<br>
+          PID gains: Kp 3.5 %/K · Ki 0.045 %/(K·s) · Kd 2.0 %/(K/s) · sample 0.25 s.<br>
+          PID anti-windup: conditional integration + integral clamp (detail below); derivative on measurement, filter τf = 1.0 s.<br>
+          MPC: 30 s horizon · re-optimised every 1 s · demand 0–100% · move penalty 0.002·Δmove².<br>
+          Preview extent: the feed analyzer previews feed disturbances over the full 30 s horizon.<br>
+          Full reproducibility detail in the drawer text below.</span>
         </p>
         <p id="drawer-text"></p>
+        <div class="drawer-scroll-cue" aria-hidden="true">scroll for more ↓</div>
       </div>
       <div id="scorecard" hidden role="dialog" aria-label="Engineering scorecard">
         <h3>Engineering scorecard</h3>
@@ -80,6 +86,7 @@
         <p id="scorecard-diagnosis"></p>
         <div class="scorecard-actions">
           <button id="btn-scorecard-reset" type="button">Reset — run it again</button>
+          <button id="btn-scorecard-next" type="button">Next: Unit 2</button>
           <button id="btn-scorecard-close" type="button">Close</button>
         </div>
       </div>
@@ -120,12 +127,12 @@
     <div id="slider-block">
       <div class="slider-head">
         <label id="control-label" for="demand">Valve demand</label>
-        <span class="slider-note" id="slider-note">Thumb = your demand · shaded bar = actual stem catching up (actuator lag)</span>
         <span class="demand-stem">
           <span><span id="demand-label">Demand</span> <strong id="demand-value">—</strong></span>
           <span><span id="actual-label">Stem</span> <strong id="stem-value">—</strong></span>
         </span>
       </div>
+      <p class="slider-note" id="slider-note">Thumb = your demand · shaded bar = actual stem catching up (actuator lag)</p>
       <div id="slider-wrap">
         <div id="slider-track" aria-hidden="true"><div id="stem-fill"></div></div>
         <input id="demand" type="range" min="0" max="100" step="0.1" value="50"
@@ -140,7 +147,7 @@
         <button id="btn-reset" type="button">Reset</button>
       </div>
       <div class="toggle-row">
-        <button id="btn-speed" type="button" aria-label="Playback speed">Speed 1×</button>
+        <button id="btn-speed" type="button" aria-label="Playback speed">Speed: 1× ▸</button>
         <button id="btn-seed" type="button" aria-label="Disturbance seed">Benchmark seed #1</button>
         <button id="btn-mute" type="button" aria-pressed="false" aria-label="Mute sound cues">Sound on</button>
       </div>

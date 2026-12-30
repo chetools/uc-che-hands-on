@@ -241,7 +241,7 @@ body {
   #mimic svg { max-height: 320px; }
   #chart { min-height: 300px; }
   #deck { flex-wrap: wrap; }
-  .slider-note { display: none; }
+  .slider-note { display: block; font-size: 11px; }
 }
 @media (max-width: 640px) {
   #readouts { display: none; }
@@ -288,7 +288,7 @@ body {
     min-height: 20px; padding-bottom: 2px; white-space: nowrap;
   }
   #chart-legend > span { flex: none; }
-  #message { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #message { flex: 1 1 auto; min-width: 0; overflow: visible; white-space: normal; }
 }
 .swatch.pid-ghost { background: repeating-linear-gradient(90deg, var(--grey-700) 0 8px, transparent 8px 13px); }
 .swatch.mpc-ghost { background: repeating-linear-gradient(90deg, var(--black) 0 2px, transparent 2px 6px); }
@@ -371,7 +371,7 @@ body {
   #mission-row { display: flex; align-items: center; gap: 10px; flex: none; min-height: 22px; }
   #briefing {
     flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600;
-    color: var(--grey-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    color: var(--grey-900); white-space: normal; overflow: visible; overflow-wrap: anywhere;
   }
   #btn-drawer {
     flex: none; font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer;
@@ -437,7 +437,7 @@ body {
   }
   /* Help text one reserved line: no reflow shifting readouts. */
   .slider-head { height: 34px; align-items: center; }
-  .slider-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slider-note { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .demand-stem { flex: none; }
   /* U4 slider geometry identical to U1-U3: mode row always reserved,
      ghost chips one reserved row that cannot push the legend. */
@@ -549,4 +549,73 @@ html, body { max-width: 100%; }
     from { box-shadow: 0 0 0 0 rgba(224, 1, 34, .0); }
     to { box-shadow: 0 0 0 5px rgba(224, 1, 34, .35); }
   }
+}
+
+/* ---------- M2 r2 iteration-2: no clipping by construction ----------
+   Reserved rows/heights everywhere; text wraps, never truncates.
+   Drawer 40% with sticky head + scroll cue; scorecard bottom-left
+   clear of banner/legend; legend reserves two lines in all states;
+   slider hint is its own full-width line; par chip + progress tick;
+   trip-margin gauge beside the PV chip. */
+@media (min-width: 1025px) {
+  #mission-row { align-items: flex-start; min-height: 36px; }
+  #briefing { white-space: normal; overflow: visible; line-height: 1.35; }
+  #drawer { width: 40%; max-width: 40%; }
+  #drawer-text { white-space: pre-line; }
+  .drawer-scroll-cue {
+    position: sticky; bottom: 0; text-align: center; font-size: 11px;
+    font-weight: 700; color: var(--grey-700); padding: 14px 0 4px;
+    background: linear-gradient(transparent, var(--white) 55%);
+  }
+  #scorecard {
+    top: auto; left: 14px; right: auto; bottom: 100px;
+    width: min(300px, calc(100% - 28px));
+    max-height: calc(100% - 210px); overflow-y: scroll; scrollbar-width: thin;
+  }
+  .scorecard-actions { flex-wrap: wrap; }
+  .scorecard-actions button { white-space: normal; }
+  #chart-legend { min-height: 38px; align-content: flex-start; }
+  .slider-head { height: auto; min-height: 24px; }
+  .slider-note {
+    display: block; width: 100%; font-size: 11.5px; line-height: 1.3;
+    color: var(--grey-700); min-height: 15px;
+  }
+  #slider-block.auto-driven .slider-note { color: var(--amber); font-weight: 700; }
+  #gate-hint { min-height: 30px; line-height: 1.3; font-size: 11.5px; }
+  .toggle-row button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+  /* Geometry rebalance: taller HUD score stat + reserved rows are
+     paid for by the MV strip, never by the chart (>=200px pinned). */
+  #app { grid-template-rows: 60px minmax(0, 1fr) auto; }
+  #mv-chart { height: 48px; min-height: 48px; }
+  /* Par prominent: chip + progress bar with a tick at par. */
+  .score-stat { min-width: 118px; }
+  .par-chip {
+    font-size: 12.5px; font-weight: 800; color: var(--grey-900);
+    border: 1.5px solid var(--black); border-radius: 999px;
+    padding: 1px 8px; background: var(--surface); white-space: nowrap;
+  }
+  #par-progress {
+    position: relative; display: block; width: 100%; height: 6px;
+    background: var(--grey-200); border-radius: 999px; margin-top: 3px;
+  }
+  #par-progress-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: var(--emerald); border-radius: 999px;
+  }
+  #par-tick {
+    position: absolute; top: -3px; bottom: -3px; width: 3px;
+    background: var(--black); border-radius: 2px;
+  }
+  /* Trip-margin gauge beside PV: bar shrinks toward the trip. */
+  .margin-readout { min-width: 108px; }
+  #margin-gauge {
+    position: relative; display: block; height: 8px; margin: 3px 0 2px;
+    background: var(--grey-200); border-radius: 999px; overflow: hidden;
+  }
+  #margin-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+    background: var(--emerald); border-radius: 999px;
+  }
+  #margin-fill.danger { background: var(--crimson); }
+  #margin-value { font-size: 13px; }
 }

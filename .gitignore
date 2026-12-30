@@ -7,3 +7,5 @@ harness/captures/*.png
 dist/
 harness/captures/report.json
 harness/captures/contact-sheet.html
+
+harness/captures/audit1024/

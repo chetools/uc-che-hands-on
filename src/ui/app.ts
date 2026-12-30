@@ -42,24 +42,24 @@ const MISSION: Record<UnitId, string> = {
   1: "Mission: keep level in the green band — brake early. Beat par.",
   2: "Mission: hold outlet in band — correct once, then wait. Beat par.",
   3: "Mission: hold the band as setpoint steps 360 to 364 K. Beat par.",
-  4: "Mission: hold the band as setpoint steps 360 to 364 K — beat PID.",
+  4: "Mission: hold the band 360→364 K — beat PID (it sees error only).",
 };
 const OBJECTIVE =
-  " Objective disclosure: the score is time-in-band only (10 pts/s), minus a 100 pt penalty if you trip (trip also forfeits the remaining run; score floored at 0); valve travel and overshoot are reported on the scorecard but unscored.";
+  "\nScoring objective: time-in-band only (10 pts/s), minus a 100 pt penalty if you trip (trip also forfeits the remaining run; score floored at 0 — the scorecard shows gross − penalty = final). Valve travel and overshoot are reported on the scorecard but unscored, so slamming the valve is free in points and costly only through the physics.";
 /* Attainable par = scripted attentive-human benchmark, seed 1
    (docs/DESIGN-BASIS.md difficulty evidence). The theoretical max
    (duration x 10) needs every second in band including SP steps and
    disturbance hits, so the surface shows par, not the unattainable max. */
 const PAR_PTS: Record<UnitId, number> = { 1: 497, 2: 621, 3: 877, 4: 877 };
 const parText = (unit: UnitId, maxPts: number): string =>
-  ` Par ~${PAR_PTS[unit]} pts = scripted attentive-human benchmark (seed 1) — the attainable target. Theoretical max ${maxPts} pts (every second in band, including setpoint steps) is shown here only, not as the surface target.`;
+  `\nPar ~${PAR_PTS[unit]} pts = scripted attentive-human benchmark (seed 1) — the attainable target (tick on the score bar). Theoretical max ${maxPts} pts (every second in band, including setpoint steps) is shown here only, not as the surface target.`;
 const PRACTICE_TEXT =
-  " Scored vs practice: a scored attempt is 1x speed, no pause, first attempt on the seed; pausing, 2x/4x speed, or repeating the same seed makes it practice. Benchmark seed = same disturbances for every driver (fair comparison); fresh seed = new disturbances each reset.";
+  "\nAttempt rules: a scored attempt is 1× speed, no pause, first attempt on the seed, drawer closed once running (reading it before Start is free). Pausing, 2×/4× speed, opening the drawer mid-run, or repeating the same seed makes it practice. Scored ranking redraws the seed — rehearsed runs don't count, so memorising benchmark seed #1 cannot buy a ranking score. Benchmark seed = same disturbances for every driver (fair comparison); fresh seed = new disturbances each reset.";
 const DRAWER: Record<UnitId, string> = {
-  1: "Under the hood: dh/dt = inflow − outflow (accumulation). Inflow = 3.0 %/s × stem/100 (inflow gain 0.030 %/s per stem-%; stem 30 % ⇒ 0.90 %/s). Outflow is level-independent (no sqrt(h) term — a pumped/controlled outflow, not gravity drain): base 0.90 %/s with seeded outflow steps in the ranges +0.20…+0.38, −0.30…−0.15 and +0.08…+0.22 %/s (exact times/magnitudes are not shown — opening this drawer reclassifies a scored attempt as practice); the mimic shows the live disturbance magnitude Δout. Demand reaches the stem through three 0.55 s lags + 10 %/s slew (mean lag 1.65 s). SP schedule 45→58 % at 5 s →42 % at 43 s →54 % at 65 s (future band outlined on the chart — schedule known to you). Band = setpoint ±3 %; trips 0 % / 100 %." + OBJECTIVE + parText(1, 900) + PRACTICE_TEXT,
-  2: "Under the hood: plug-flow transport dead time θ = 6.5 s feeding a first-order lag τ = 18 s: τ·dT/dt = Tss − T, Tss = 20 + 90 × power/100 + disturbance (°C). Inlet/ambient temperature 20 °C; heater gain 90 °C at full power = 0.9 °C per heater-% (44.4 % holds 60 °C). Seeded inlet disturbances in the ranges +2…+4 °C and −4…−2 °C (exact times/magnitudes not shown); the mimic shows the live magnitude Δinlet. Heater actuator lag ~1.65 s mean is separate from pipe dead time. SP schedule 60→74 °C at 5 s →62 °C at 60 s (future band outlined — known to you). Band ±2 °C. No low trip — heater off cools toward 20 °C ambient; only high trip 95 °C ends run (cold costs score, not safety). Pipe slices show the real delay buffer, heater inlet → sensor; slice colour is the heater power in transit." + OBJECTIVE + parText(2, 1200) + PRACTICE_TEXT,
+  1: "Under the hood: dh/dt = inflow − outflow (accumulation). Inflow = 3.0 %/s × stem/100 (inflow gain 0.030 %/s per stem-%; stem 30 % ⇒ 0.90 %/s). Outflow is level-independent (no sqrt(h) term — a pumped/controlled outflow, not gravity drain): base 0.90 %/s with seeded outflow steps in the ranges +0.20…+0.38, −0.30…−0.15 and +0.08…+0.22 %/s (exact times/magnitudes are not shown; opening this drawer once running reclassifies a scored attempt as practice); the mimic shows the live disturbance magnitude Δout. Demand reaches the stem through three 0.55 s lags + 10 %/s slew (mean lag 1.65 s). SP schedule 45→58 % at 5 s →42 % at 43 s →54 % at 65 s (future band outlined on the chart — schedule known to you). Band = setpoint ±3 %; trips 0 % / 100 %." + OBJECTIVE + parText(1, 900) + PRACTICE_TEXT,
+  2: "Under the hood: plug-flow transport dead time θ = 6.5 s feeding a first-order lag τ = 18 s: τ·dT/dt = Tss − T, Tss = 20 + 90 × power/100 + disturbance (°C). Inlet/ambient temperature 20 °C; heater gain 90 °C at full power = 0.9 °C per heater-% (44.4 % holds 60 °C). Seeded inlet disturbances in the ranges +2…+4 °C and −4…−2 °C (exact times/magnitudes not shown); the mimic shows the live magnitude Δinlet. Delay accounting: heater actuator lag ~1.65 s mean sits before the pipe; the 6.5 s transport dead time is pipe only — total ~8.15 s before the sensor first responds. Holding 74 °C needs (74−20)/0.9 = 60 % power at steady state (before disturbances). SP schedule 60→74 °C at 5 s →62 °C at 60 s (future band outlined — known to you). Band ±2 °C. No low trip — heater off cools toward 20 °C ambient; only high trip 95 °C ends run (cold costs score, not safety). Pipe slices show the real delay buffer, heater inlet → sensor; slice colour is the heater power in transit." + OBJECTIVE + parText(2, 1200) + PRACTICE_TEXT,
   3: "Under the hood: coupled CSTR ODEs dCA/dt = (CAf·f − CA)/τr − k(T)·CA and dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), with k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K (k(360 K) = 0.03 /s), ΔTad = 150 K·L/mol, τr = 60 s, CAf = 1.0 mol/L, Tf = 320 K, Tc = 300 K, β = 0.031349 /s scaled linearly by stem/100 (stem 50 % ⇒ β/2). Actuator: demand → three 0.55 s lags → 10 %/s stem slew, clamp 0–100 %. Operating point 360 K, CA = 0.357 mol/L, stem 50 % is open-loop unstable (eigenvalue +0.026 /s). Conversion is vs the actual disturbed feed: conv = 1 − CA/(CAf·f), so a feed step moves conversion even before CA responds. Seeded feed factor f steps in the ranges +0.13…+0.20, −0.19…−0.11 and +0.06…+0.14 (exact times/magnitudes not shown); mimic shows live Δf. SP 360→364 K at 55 s (future band outlined — known to you). GEN = ΔTad·k·CA (K/s). REM bar is split: jacket cooling β·(stem/100)·(T−Tc) plus feed sensible heat (T−Tf)/τr carried out by flow; GEN = REM means dT/dt ≈ 0. Band ±3 K; trips 382 K runaway / 338 K quench." + OBJECTIVE + parText(3, 1200) + PRACTICE_TEXT,
-  4: "Under the hood: same CSTR ODEs as Unit 3 — dCA/dt = (CAf·f − CA)/τr − k(T)·CA, dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K, ΔTad = 150 K·L/mol, τr = 60 s, Tf = 320 K, Tc = 300 K, β = 0.031349 /s × stem/100, actuator three 0.55 s lags + 10 %/s slew. Conversion vs actual disturbed feed CAf·f. REM = jacket cooling + feed sensible heat (split bar). Who sees what: human sees T, CA, GEN/REM, disturbance flag + live magnitude, SP schedule; PID sees temperature error only; MPC sees exact model + CA/T/actuator state + feed preview. Rules: finish a Stage 1 run you drive to unlock Stage 2; a PID-drive run is a demonstration and does not unlock; the MPC predicted path is shown only while the MPC drives, never during your run. PID reproducibility: u = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), sample 0.25 s, derivative on measurement through a first-order filter τf = 1.0 s (a = dt/(τf+dt), no setpoint kick), initial integral 0, bias 50 %, derivative filter initialised 0; anti-windup = conditional integration (freeze while saturated and error drives deeper) + integral clamp |integral| ≤ 100/|Ki| ≈ 2222 K·s. MPC reproducibility: 30 s horizon, 0.5 s RK2 prediction steps, 6 move blocks of 5 s, re-optimised every 1 s by deterministic coordinate descent (step sizes 20/10/5/2.5/1.25 %, warm-started, ≤61 evaluations); cost per step = err² + 40·max(0,|err|−2)² + 500·(barrier excess beyond trip∓4 K)², plus move suppression 0.002·Δmove²; no terminal cost; demand constrained 0–100 %; prediction includes actuator lag/slew; perfect measurement (exact CA, T, actuator state), exact model (prediction = plant equations), zero compute delay (optimised demand applies in the same 1 s interval). Feed preview: an analyzer measuring feed concentration upstream with transport time ≥ the 30 s horizon, so the MPC knows the exact future feed factor f(t) and SP schedule over the full horizon; you and the PID get no preview. Benchmark traces reveal only to elapsed time; pace chips show score-so-far, final scores at finish. Objective disclosure: your score is time-in-band only (10 pts/s), valve travel/overshoot reported unscored; the MPC minimises temperature error + move penalty — not the identical objective — while the PID is tuned for tracking, so neither opponent optimises your exact score." + parText(4, 1200) + PRACTICE_TEXT,
+  4: "Under the hood: same CSTR ODEs as Unit 3 — dCA/dt = (CAf·f − CA)/τr − k(T)·CA, dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K, ΔTad = 150 K·L/mol, τr = 60 s, Tf = 320 K, Tc = 300 K, β = 0.031349 /s × stem/100, actuator three 0.55 s lags + 10 %/s slew. Conversion vs actual disturbed feed CAf·f. REM = jacket cooling + feed sensible heat (split bar). \nWho sees what: human sees T, CA, GEN/REM, disturbance flag + live magnitude, SP schedule; PID sees temperature error only; MPC sees exact model + CA/T/actuator state + feed preview. \nRules: finish a Stage 1 run you drive to unlock Stage 2; a PID-drive run is a demonstration and does not unlock; the MPC predicted path is shown only while the MPC drives, never during your run. \nPID reproducibility: u = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt, e = T − SP, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), sample 0.25 s, derivative on measurement through a first-order filter τf = 1.0 s (a = dt/(τf+dt), no setpoint kick), initial integral 0, bias 50 %, derivative filter initialised 0; anti-windup = conditional integration (freeze while saturated and error drives deeper) + integral clamp |integral| ≤ 100/|Ki| ≈ 2222 K·s. \nMPC reproducibility: 30 s horizon, 0.5 s RK2 prediction steps, 6 move blocks of 5 s, re-optimised every 1 s by deterministic coordinate descent (step sizes 20/10/5/2.5/1.25 %, warm-started, ≤61 evaluations); cost per step = err² + 40·max(0,|err|−2)² + 500·(barrier excess beyond trip∓4 K)², plus move suppression 0.002·Δmove²; no terminal cost; demand constrained 0–100 %; prediction includes actuator lag/slew; perfect measurement (exact CA, T, actuator state), exact model (prediction = plant equations), zero compute delay (optimised demand applies in the same 1 s interval). \nFeed preview: an analyzer measuring feed concentration upstream with transport time ≥ the 30 s horizon, so the MPC knows the exact future feed factor f(t) and SP schedule over the full horizon; you and the PID get no preview. \nBenchmark traces reveal only to elapsed time; pace chips show score-so-far, final scores at finish. \nScoring objective: your score is time-in-band only (10 pts/s) minus 100 if you trip (floored at 0), valve travel/overshoot reported unscored; the MPC minimises temperature error + move penalty — not the identical objective — while the PID is tuned for tracking, so neither opponent optimises your exact score." + parText(4, 1200) + PRACTICE_TEXT,
 };
 
 /* Web Audio cues: created only after a user gesture, headless-safe. */
@@ -84,8 +84,12 @@ function blip(freq: number, seconds = 0.09): void {
 }
 
 const finite = (v: number, fallback = 0): number => (Number.isFinite(v) ? v : fallback);
-const fmt = (v: number, digits: number, suffix = ""): string =>
-  Number.isFinite(v) ? `${v.toFixed(digits)}${suffix}` : "—";
+const fmt = (v: number, digits: number, suffix = ""): string => {
+  if (!Number.isFinite(v)) return "—";
+  const text = v.toFixed(digits);
+  // Negative zero is a formatting artefact: "-0.00" reads as a real sign.
+  return `${parseFloat(text) === 0 ? (0).toFixed(digits) : text}${suffix}`;
+};
 const clamp = (v: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, finite(v, lo)));
 
@@ -201,22 +205,22 @@ function thermalMimic(): string {
     <text x="292" y="145" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">T</text>
     <line x1="292" y1="156" x2="292" y2="174" stroke="${INK}" stroke-width="2.5"/>
     ${label(270, 144, "SENSOR", "end")}
-    ${label(306, 242, "OUTLET", "end")}
+    ${label(306, 270, "OUTLET", "end", GREY, 12, 700)}
     <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
     ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
-    <path d="M 122 262 L 122 272 L 292 272 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
-    ${label(207, 308, "6.5 s transport dead time", "middle", GREY, 11)}
+    <path d="M 122 276 L 122 286 L 292 286 L 292 276" fill="none" stroke="${GREY}" stroke-width="2"/>
+    ${label(207, 304, "6.5 s transport dead time", "middle", GREY, 11)}
     <g id="m-heat-front" opacity="0">
       <line x1="0" y1="168" x2="0" y2="226" stroke="${CRIMSON}" stroke-width="3"/>
       <path d="M -6 160 L 6 160 L 0 170 Z" fill="${CRIMSON}"/>
       <text x="0" y="152" text-anchor="middle" font-size="10" font-weight="800" fill="${CRIMSON}">heat front</text>
     </g>
-    <text x="122" y="240" font-size="9.5" fill="${GREY}">slice colour = power in transit:</text>
-    <rect x="228" y="232" width="14" height="9" fill="${LGREY}"/>
-    <rect x="244" y="232" width="14" height="9" fill="${AMBER}"/>
-    <rect x="260" y="232" width="14" height="9" fill="${CRIMSON}"/>
-    <text x="228" y="252" font-size="9" fill="${GREY}">0%</text>
-    <text x="262" y="252" font-size="9" fill="${GREY}">100%</text>
+    <text x="122" y="246" font-size="10" fill="${GREY}">slice colour = power in transit:</text>
+    <rect x="262" y="238" width="12" height="9" fill="${LGREY}"/>
+    <rect x="276" y="238" width="12" height="9" fill="${AMBER}"/>
+    <rect x="290" y="238" width="12" height="9" fill="${CRIMSON}"/>
+    <text x="262" y="258" font-size="9" fill="${GREY}">0%</text>
+    <text x="302" y="258" text-anchor="end" font-size="9" fill="${GREY}">100%</text>
     ${disturbanceLamp(16, 30, "INLET DISTURBANCE")}
     <text id="m-disturbance-mag" x="306" y="34" text-anchor="end" font-size="11" font-weight="700" fill="${INK}">Δinlet 0.0 °C</text>
     <text id="m-pv-label" x="160" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
@@ -242,11 +246,12 @@ function cstrMimic(): string {
       <line x1="136" y1="246" x2="192" y2="246"/>
       <line x1="142" y1="262" x2="186" y2="262"/>
     </g>
-    <rect x="124" y="142" width="80" height="74" rx="8" fill="${WHITE}" opacity="0.94"/>
+    <rect x="124" y="142" width="80" height="88" rx="8" fill="${WHITE}" opacity="0.94"/>
     <text id="m-pv-label" x="164" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="${INK}">—</text>
     ${label(164, 177, "REACTOR TEMP", "middle", GREY, 9.5)}
     <text id="m-ca-label" x="164" y="193" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">CA — mol/L</text>
     <text id="m-conv-label" x="164" y="208" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">conv —</text>
+    ${label(164, 222, "vs current feed", "middle", GREY, 9)}
     ${pipe("M 220 170 L 252 170 L 252 326", LGREY)}
     ${arrow(252, 324, 90)}
     <text x="268" y="238" text-anchor="middle" font-size="11" fill="${GREY}" transform="rotate(-90 268 238)">JACKET OUT</text>
@@ -306,7 +311,12 @@ function updateMimic(): void {
     const h = clamp(pv, 0, 100) / 100 * 194;
     if (level) {
       level.setAttribute("y", String(317 - h)); level.setAttribute("height", String(h));
-      level.setAttribute("fill", state.tripped ? CRIMSON : state.inSpec ? EMERALD : AMBER);
+      const netRate = finite(state.netAccumulationPctPerS ?? 0);
+      const secsToTrip = netRate > 0.01 ? (100 - pv) / netRate
+        : netRate < -0.01 ? pv / -netRate : Infinity;
+      const headingForTrip = secsToTrip < 20;
+      level.setAttribute("fill", state.tripped ? CRIMSON
+        : state.inSpec && !headingForTrip ? EMERALD : AMBER);
       level.setAttribute("opacity", state.tripped ? "0.85" : "0.55");
       const tripLabel = document.getElementById("m-trip-high-label");
       if (tripLabel) tripLabel.setAttribute("fill", pv > 86 ? WHITE : CRIMSON);
@@ -542,10 +552,11 @@ function drawChart(): void {
   ctx.setLineDash([]);
   ctx.font = "700 10.5px Inter, system-ui, sans-serif";
   ctx.textAlign = "left";
+  const halfBandPx = halfBand / (hi - lo) * plotH;
   for (const step of sched) {
-    if (step.tS <= 0) continue;
-    haloText(`SP ${fmt(step.value, 0)}`, Math.min(x(step.tS) + 4, PAD_L + plotW - 44),
-      clamp(y(step.value) - halfBand * 0 - 8, padT + 11, padT + plotH - 4), DGREY);
+    haloText(`SP ${fmt(step.value, 0)}`,
+      clamp(x(step.tS) + 5, PAD_L + 4, PAD_L + plotW - 46),
+      clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4), DGREY);
   }
   ctx.restore();
   ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.34;
@@ -688,8 +699,8 @@ function drawChart(): void {
   ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.font = "800 11px Inter, system-ui, sans-serif";
   ctx.textAlign = "left";
-  haloText("SP", Math.min(x(elapsedT) + 8, PAD_L + plotW - 24),
-    clamp(y(state.sp) - 7, padT + 12, padT + plotH - 4), INK);
+  haloText("SP", Math.min(x(elapsedT) + 10, PAD_L + plotW - 26),
+    clamp(y(state.sp) - halfBandPx - 7, padT + 12, padT + plotH - 4), INK);
   // PV trace: in-scale solid; beyond the axis it continues as a hatched
   // crimson edge line (never a flat steady-looking clamp at the frame).
   ctx.save();
@@ -723,8 +734,14 @@ function drawChart(): void {
       const ey = above ? padT + 12 : padT + plotH - 4;
       ctx.font = "800 11px Inter, system-ui, sans-serif";
       ctx.textAlign = "left";
-      haloText(`${above ? "▲" : "▼"} PV ${fmt(last.pv, 1)} ${state.pvUnit} (off-scale)`,
-        Math.min(x(last.t) + 10, PAD_L + plotW - 150), ey, CRIMSON);
+      const chipText = `${above ? "▲" : "▼"} PV ${fmt(last.pv, 1)} ${state.pvUnit} (off-scale)`;
+      const chipX = clamp(x(last.t) + 10, PAD_L + 4, PAD_L + plotW - ctx.measureText(chipText).width - 14);
+      ctx.fillStyle = CRIMSON;
+      ctx.beginPath();
+      ctx.roundRect(chipX - 5, ey - 12, ctx.measureText(chipText).width + 10, 17, 4);
+      ctx.fill();
+      ctx.fillStyle = WHITE;
+      ctx.fillText(chipText, chipX, ey);
     }
   }
 }
@@ -811,7 +828,8 @@ function render(): void {
   $("stage-label").textContent = stage2Unlocked
     ? "Stage 2 unlocked vs MPC — predicted path shows only while MPC drives"
     : "Stage 1: finish a run you drive to unlock Stage 2 (PID-drive = demo, no unlock)";
-  $("btn-speed").textContent = speed === 1 ? "Speed 1×" : `Speed ${speed}× (practice)`;
+  $("btn-speed").textContent = speed === 1
+    ? "Speed: 1× ▸" : `Speed: ${speed}× (practice) ▸`;
   $("btn-seed").textContent = seedMode === "benchmark"
     ? "Benchmark seed #1" : `Fresh seed #${currentSeed}`;
   $("btn-mute").textContent = muted ? "Sound off" : "Sound on";
@@ -819,13 +837,27 @@ function render(): void {
 
   $("hud-timer").textContent = `${fmt(state.tS, 1)} / ${fmt(state.durationS, 0)} s`;
   $("hud-score").textContent = fmt(Math.floor(finite(state.score)), 0);
-  $("score-rule").textContent =
-    `10 pts/s in band · par ~${PAR_PTS[unit]} (attentive human, seed 1)`;
+  $("score-rule").textContent = practice
+    ? "practice pts (not scored)"
+    : "10 pts/s in band";
+  $("par-chip").textContent = `par ~${PAR_PTS[unit]}`;
+  const maxPts = Math.max(1, finite(state.durationS, 90) * 10);
+  ($("par-progress-fill") as HTMLElement).style.width =
+    `${clamp(finite(state.score) / maxPts * 100, 0, 100)}%`;
+  ($("par-tick") as HTMLElement).style.left =
+    `calc(${clamp(PAR_PTS[unit] / maxPts * 100, 0, 100)}% - 1px)`;
   const pvEl = $("pv-value");
   pvEl.textContent = `${fmt(state.pv, 1)} ${state.pvUnit}`;
   pvEl.className = state.tripped ? "tripped" : state.inSpec ? "in-spec" : "out-spec";
   $("sp-value").textContent = `${fmt(state.sp, 1)} ${state.pvUnit}`;
   $("band-value").textContent = `${fmt(state.bandLow, 1)}–${fmt(state.bandHigh, 1)} ${state.pvUnit}`;
+  const tripLo = Number.isFinite(state.tripLow) ? state.tripLow : state.bandLow - (state.tripHigh - state.bandHigh);
+  const marginNow = Math.min(finite(state.pv) - tripLo, state.tripHigh - finite(state.pv));
+  const marginFrac = clamp(marginNow / Math.max(1e-9, state.tripHigh - tripLo), 0, 1);
+  const marginFill = $("margin-fill");
+  marginFill.style.width = `${marginFrac * 100}%`;
+  marginFill.classList.toggle("danger", marginFrac < 0.25);
+  $("margin-value").textContent = `${fmt(Math.max(0, marginNow), 1)} ${state.pvUnit} to trip`;
   $("message").textContent = phase === "running" && state.inSpec && streakS >= 3
     ? `In spec · streak ${Math.floor(streakS)}s`
     : state.message || "";
@@ -914,6 +946,9 @@ function render(): void {
   setGate("btn-start", phase === "idle" || phase === "paused");
   setGate("btn-pause", phase === "running" || phase === "paused");
   setGate("btn-reset", true);
+  // Terminal state: speed/seed look as dead as they are until Reset.
+  setGate("btn-speed", phase !== "finished");
+  setGate("btn-seed", phase !== "finished");
   $("btn-start").textContent = phase === "paused" ? "Resume" : phase === "idle" ? "▶ Start run" : "Start run";
   $("btn-start").classList.toggle("ready", phase === "idle");
   const attemptChip = $("attempt-chip");
@@ -926,9 +961,9 @@ function render(): void {
     : phase === "finished" ? "Run finished — Reset starts a fresh run with the same disturbances."
     : phase === "running" ? "Running at 1× = scored. Pause/speed = practice run."
     : phase === "paused" ? "Paused — the process is frozen. Resume when ready."
-    : auto ? `${mode.toUpperCase()} will drive the valve. Press Start and watch.`
-    : unit === 2 ? "You drive the heater. Correct, then wait out the dead time."
-    : "You drive the valve. The stem lags your demand — anticipate.";
+    : auto ? `${mode.toUpperCase()} will drive the valve. Press Start and watch. Scored ranking redraws the seed — rehearsed runs don't count.`
+    : unit === 2 ? "You drive the heater — correct, then wait out the dead time. Scored ranking redraws the seed — rehearsed runs don't count."
+    : "You drive the valve; the stem lags — anticipate. Scored ranking redraws the seed — rehearsed runs don't count.";
 
   const pseudo = $("pseudonym") as HTMLInputElement;
   const pseudoLocked = phase === "running" || phase === "paused";
@@ -954,7 +989,11 @@ function render(): void {
   const showCard = phase === "finished" && !scorecardDismissed;
   card.hidden = !showCard;
   if (showCard) {
+    const grossPts = Math.round(finite(state.timeInSpecS) * 10);
+    const penaltyPts = state.tripped ? DESIGN.tripPenaltyPts : 0;
     const rows: [string, string][] = [
+      ["Score arithmetic",
+        `${grossPts} gross − ${penaltyPts} trip penalty = ${Math.max(0, grossPts - penaltyPts)} (floor 0)`],
       ["Score", `${fmt(Math.floor(finite(state.score)), 0)} pts (par ~${PAR_PTS[unit]})`],
       ["Time in spec", `${fmt(finite(state.timeInSpecS), 1)} s of ${fmt(state.durationS, 0)} s`],
       ...(state.tripped ? [["Trip penalty", "−100 pts, remaining run forfeited"] as [string, string]] : []),
@@ -976,6 +1015,7 @@ function render(): void {
         : `${finalScore} pts — par ~${par}: ${par - finalScore} pts short of par.`;
     $("scorecard-diagnosis").textContent =
       state.causalDiagnosis || "Run finished — no diagnosis recorded.";
+    $("btn-scorecard-next").textContent = `Next: Unit ${unit % 4 + 1}`;
   }
 
   updateMimic();
@@ -1122,15 +1162,18 @@ function wire(): void {
     drawer.hidden = !open;
     if (open) {
       drawer.scrollTop = 0; // always start at the top: fair-play first
-      // The drawer is a cheat sheet: opening it before/during a scored
-      // attempt reclassifies the run as practice, with notice.
-      if (phase !== "finished" && !practice) {
+      // The drawer is a cheat sheet mid-run: opening it once the run
+      // has started reclassifies to practice, with notice. Reading it
+      // at READY before Start is free — audit material must not punish
+      // curiosity before the clock runs.
+      if ((phase === "running" || phase === "paused") && !practice) {
         practice = true;
         practiceNotice = "Drawer opened — this run is now Practice (rehearsed), not scored.";
       }
     }
     $("btn-drawer").setAttribute("aria-expanded", String(open));
-    $("btn-drawer").textContent = open ? "Under the hood ▾" : "Under the hood ▸";
+    $("btn-drawer").textContent = open
+      ? "Under the hood ▾" : "Under the hood (practice if running) ▸";
     render();
   };
   $("btn-drawer").addEventListener("click", () => {
@@ -1144,8 +1187,18 @@ function wire(): void {
   $("btn-scorecard-reset").addEventListener("click", () => {
     ensureAudio(); resetRun();
   });
+  $("btn-scorecard-next").addEventListener("click", () => {
+    ensureAudio();
+    unit = (unit % 4 + 1) as UnitId;
+    if (unit !== 4) mode = "manual";
+    resetRun(true);
+  });
   $("btn-speed").addEventListener("click", () => {
     ensureAudio();
+    if (phase === "finished") {
+      $("gate-hint").textContent = "Run over — speed is locked until Reset starts a fresh run.";
+      return;
+    }
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
     if (speed !== 1 && !practice) {
       practiceNotice = `Speed ${speed}× — this run is now Practice (rehearsed), not scored.`;
@@ -1155,6 +1208,10 @@ function wire(): void {
   });
   $("btn-seed").addEventListener("click", () => {
     ensureAudio();
+    if (phase === "finished") {
+      $("gate-hint").textContent = "Run over — seed is locked until Reset starts a fresh run.";
+      return;
+    }
     seedMode = seedMode === "benchmark" ? "fresh" : "benchmark";
     ghosts = null;
     resetRun();
