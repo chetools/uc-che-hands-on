@@ -110,7 +110,7 @@ def main():
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{args.port}/index.html")
         page.wait_for_selector('[data-calc-status="ready"]', timeout=10000)
-        page.locator('[data-unit="4"]').click()
+        page.locator('button:has-text("Unit 4")').first.click()
         page.wait_for_timeout(300)
         set_speed_4x(page)
         page.locator("#btn-start").click()
