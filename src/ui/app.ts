@@ -215,12 +215,12 @@ function thermalMimic(): string {
       <path d="M -6 160 L 6 160 L 0 170 Z" fill="${CRIMSON}"/>
       <text x="0" y="152" text-anchor="middle" font-size="10" font-weight="800" fill="${CRIMSON}">heat front</text>
     </g>
-    <text x="122" y="246" font-size="10" fill="${GREY}">slice colour = power in transit:</text>
-    <rect x="262" y="238" width="12" height="9" fill="${LGREY}"/>
-    <rect x="276" y="238" width="12" height="9" fill="${AMBER}"/>
-    <rect x="290" y="238" width="12" height="9" fill="${CRIMSON}"/>
-    <text x="262" y="258" font-size="9" fill="${GREY}">0%</text>
-    <text x="302" y="258" text-anchor="end" font-size="9" fill="${GREY}">100%</text>
+    <text id="m-slice-label" x="122" y="238" font-size="10" fill="${GREY}">slice colour = power in transit:</text>
+    <rect class="m-slice-swatch" x="122" y="246" width="12" height="9" fill="${LGREY}"/>
+    <rect class="m-slice-swatch" x="138" y="246" width="12" height="9" fill="${AMBER}"/>
+    <rect class="m-slice-swatch" x="154" y="246" width="12" height="9" fill="${CRIMSON}"/>
+    <text id="m-slice-scale-low" x="122" y="268" font-size="9" fill="${GREY}">0%</text>
+    <text id="m-slice-scale-high" x="172" y="268" font-size="9" fill="${GREY}">100%</text>
     ${disturbanceLamp(16, 30, "INLET DISTURBANCE")}
     <text id="m-disturbance-mag" x="306" y="34" text-anchor="end" font-size="11" font-weight="700" fill="${INK}">Δinlet 0.0 °C</text>
     <text id="m-pv-label" x="160" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
@@ -699,8 +699,16 @@ function drawChart(): void {
   ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.font = "800 11px Inter, system-ui, sans-serif";
   ctx.textAlign = "left";
-  haloText("SP", Math.min(x(elapsedT) + 10, PAD_L + plotW - 26),
-    clamp(y(state.sp) - halfBandPx - 7, padT + 12, padT + plotH - 4), INK);
+  // Floating "SP" suppressed when it would strike a schedule value
+  // label ("SP 45" at the origin): one SP label per position, never two.
+  const spFloatX = Math.min(x(elapsedT) + 10, PAD_L + plotW - 26);
+  const spFloatY = clamp(y(state.sp) - halfBandPx - 7, padT + 12, padT + plotH - 4);
+  const spLabelClash = sched.some((step) => {
+    const lx = clamp(x(step.tS) + 5, PAD_L + 4, PAD_L + plotW - 46);
+    const ly = clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4);
+    return Math.abs(spFloatX - lx) < 52 && Math.abs(spFloatY - ly) < 15;
+  });
+  if (!spLabelClash) haloText("SP", spFloatX, spFloatY, INK);
   // PV trace: in-scale solid; beyond the axis it continues as a hatched
   // crimson edge line (never a flat steady-looking clamp at the frame).
   ctx.save();
@@ -811,7 +819,7 @@ function setGate(id: string, enabled: boolean): void {
 function render(): void {
   const info = UNIT_INFO[unit];
   const deck = DECK[unit];
-  $("unit-title").textContent = info.title;
+  $("unit-title").textContent = unit === 4 ? "Unit 4 — Human vs. Machine" : info.title;
   $("unit-subtitle").textContent = info.subtitle;
   $("briefing").textContent = MISSION[unit];
   $("drawer-text").textContent = DRAWER[unit];
@@ -957,8 +965,7 @@ function render(): void {
   $("keyboard-hint").textContent = unit === 2
     ? "←/→ arrow keys nudge power ±1%" : "←/→ arrow keys nudge demand ±1%";
   $("btn-pause").textContent = phase === "paused" ? "Resume" : "Pause";
-  $("gate-hint").textContent = practiceNotice ? practiceNotice
-    : phase === "finished" ? "Run finished — Reset starts a fresh run with the same disturbances."
+  $("gate-hint").textContent = phase === "finished" ? "Run finished — Reset starts a fresh run with the same disturbances."
     : phase === "running" ? "Running at 1× = scored. Pause/speed = practice run."
     : phase === "paused" ? "Paused — the process is frozen. Resume when ready."
     : auto ? `${mode.toUpperCase()} will drive the valve. Press Start and watch. Scored ranking redraws the seed — rehearsed runs don't count.`
@@ -1200,10 +1207,13 @@ function wire(): void {
       return;
     }
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
-    if (speed !== 1 && !practice) {
+    // Live multiplier, refreshed on every change: a stale "Speed 2x"
+    // notice must never survive the move to 4x (banner is its one home).
+    if (speed !== 1) {
       practiceNotice = `Speed ${speed}× — this run is now Practice (rehearsed), not scored.`;
     }
     if (speed !== 1) practice = true;
+    if (speed === 1 && practiceNotice.startsWith("Speed ")) practiceNotice = "";
     render();
   });
   $("btn-seed").addEventListener("click", () => {

@@ -570,11 +570,6 @@ html, body { max-width: 100%; }
     top: 104px; max-height: calc(100% - 118px);
   }
   #drawer-text { white-space: pre-line; }
-  .drawer-scroll-cue {
-    position: sticky; bottom: 0; text-align: center; font-size: 11px;
-    font-weight: 700; color: var(--grey-700); padding: 14px 0 4px;
-    background: linear-gradient(transparent, var(--white) 55%);
-  }
   #scorecard {
     top: auto; left: 14px; right: auto; bottom: 100px;
     width: min(300px, calc(100% - 28px));
@@ -626,4 +621,58 @@ html, body { max-width: 100%; }
   }
   #margin-fill.danger { background: var(--crimson); }
   #margin-value { font-size: 13px; }
+}
+
+/* ---------- M2 r3: five surgical fixes (Visual Taste Director) ----------
+   1 Header/U4 title, 2 legend/labels, 3 drawer/scorecard,
+   4 speed copy (app.ts), 5 U2 control-strip spacing.
+   Deterministic proof: harness bbox_checks() at 1280x720. */
+@media (min-width: 1025px) {
+  /* Fix 1: SCORE label fully below the 4px top stripe. Score stat is a
+     compact two-column grid (label / value+par / progress / rule) that
+     fits the 60px HUD row instead of a 5-row column overflowing it. */
+  #hud { padding-top: 6px; padding-bottom: 4px; }
+  .score-stat {
+    display: grid; align-items: center; column-gap: 8px; row-gap: 1px;
+    grid-template-areas: "label label" "value par" "progress progress" "rule rule";
+    min-width: 132px; line-height: 1; row-gap: 0;
+  }
+  .score-stat .hud-label { grid-area: label; text-align: right; }
+  .score-stat .hud-value { grid-area: value; }
+  .score-stat .par-chip { grid-area: par; justify-self: end; font-size: 11.5px; padding: 0 7px; }
+  .score-stat #par-progress { grid-area: progress; margin-top: 2px; }
+  .score-stat .score-rule { grid-area: rule; text-align: right; }
+  /* U4 title never behind KPI readouts: title column may shrink, the
+     readouts are flex:none, and the shortened title fits its column. */
+  #unit-head > div:first-child { overflow: visible; }
+  #unit-title { white-space: nowrap; }
+  #readouts { flex: none; }
+
+  /* Fix 2: legend row never clipped — reserved height + card bottom
+     padding; the chart flexes (>=200px pin kept), MV strip yields 6px. */
+  #trend-panel { padding-bottom: 12px; }
+  #chart-legend {
+    flex: none; min-height: 42px; line-height: 1.35;
+    padding-bottom: 4px; align-content: flex-start;
+  }
+  #mv-chart { height: 42px; min-height: 42px; }
+
+  /* Fix 3: drawer below the status banner (head ~42 + mission 36 +
+     banner 22 + gaps/padding ~= 116), heading sticky + fully visible;
+     no scroll-cue overlay text — the scrollbar alone signals more. */
+  #drawer { top: 124px; max-height: calc(100% - 138px); }
+  .drawer-head { padding-top: 9px; }
+  /* Scorecard ends above the MV strip (bottom 146px clears legend +
+     ghost + MV rows) and scrolls internally, so the trip-penalty row
+     can never clip over the actuator plot. */
+  #scorecard {
+    bottom: 146px; max-height: calc(100% - 270px);
+    overflow-y: scroll; scrollbar-width: thin;
+  }
+
+  /* Fix 5: U2 commanded/actual power text never touches Start border:
+     wider deck gap + reserved padding on the slider block. */
+  #deck { gap: 28px; }
+  #slider-block { padding-right: 14px; }
+  .demand-stem { gap: 14px; }
 }

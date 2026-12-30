@@ -651,7 +651,7 @@ test("REG-UC-105 legend PID and MPC ghost entries both on U4", () => {
 /* ---------- M2 r2 iteration-2 ratchet (UC-106..121) ---------- */
 test("REG-UC-106 U2 mimic reserved rows, no text under slices", () => {
   assert.match(uiAll, /slice colour = power in transit:/);
-  assert.match(uiAll, /<text x="122" y="246"/);
+  assert.match(uiAll, /<text id="m-slice-label" x="122" y="238"/);
   assert.match(uiAll, /label\(306, 270, "OUTLET", "end", GREY, 12, 700\)/);
   assert.doesNotMatch(uiAll, /label\(306, 242, "OUTLET"/);
 });
@@ -661,8 +661,7 @@ test("REG-UC-107 slider hint own full-width line, wraps", () => {
   assert.doesNotMatch(uiAll, /text-overflow: ellipsis/);
 });
 test("REG-UC-108 drawer heading, scroll cue, READY reading free", () => {
-  assert.match(uiAll, /drawer-scroll-cue/);
-  assert.match(uiAll, /scroll for more ↓/);
+  assert.doesNotMatch(uiAll, /scroll for more/); // r3: cue overlay removed
   assert.match(uiAll, /Under the hood \(practice if running\) ▸/);
   assert.match(uiAll, /\(phase === "running" \|\| phase === "paused"\) && !practice/);
 });
@@ -670,10 +669,10 @@ test("REG-UC-109 scorecard arithmetic, grade, next unit, bottom-left", () => {
   assert.match(uiAll, /gross − \$\{penaltyPts\} trip penalty = \$\{Math\.max\(0, grossPts - penaltyPts\)\} \(floor 0\)/);
   assert.match(uiAll, /id="btn-scorecard-next"/);
   assert.match(uiAll, /Next: Unit \$\{unit % 4 \+ 1\}/);
-  assert.match(uiAll, /bottom: 100px;/);
+  assert.match(uiAll, /bottom: 146px;/); // r3: clear of MV strip
 });
 test("REG-UC-110 legend reserves two lines in all states", () => {
-  assert.match(uiAll, /#chart-legend \{ min-height: 38px; align-content: flex-start; \}/);
+  assert.match(uiAll, /min-height: 42px; line-height: 1\.35;/); // r3 reserved legend
 });
 test("REG-UC-111 speed button shows current speed", () => {
   assert.match(uiAll, /"Speed: 1× ▸"/);
@@ -731,7 +730,7 @@ test("REG-UC-121 terminal controls aria-disabled with reason, no negative zero",
 test("REG-UC-122 open drawer never occludes its own toggle", () => {
   // Drawer opens below the 36px mission row; toggle stacks above it.
   assert.match(uiAll, /#btn-drawer \{ position: relative; z-index: 9; \}/);
-  assert.match(uiAll, /top: 104px; max-height: calc\(100% - 118px\);/);
+  assert.match(uiAll, /top: 124px; max-height: calc\(100% - 138px\);/); // r3 below banner
 });
 test("REG-UC-123 finite_readouts reads HUD ids, not the score-rule label", () => {
   const harness = read("harness/role1_capture.py");
@@ -741,4 +740,37 @@ test("REG-UC-123 finite_readouts reads HUD ids, not the score-rule label", () =>
   // Role 1c closes the drawer via its Close button, not the toggle.
   assert.match(harness, /page\.locator\("#btn-pause"\)\.click\(\)/);
   assert.match(harness, /page\.locator\("#btn-drawer-close"\)\.click\(\)/);
+});
+
+/* ---------- M2 r3 five surgical fixes ratchet (UC-124..128) ---------- */
+test("REG-UC-124 header SCORE below stripe, U4 title shortened clear of KPI", () => {
+  assert.match(uiAll, /grid-template-areas: "label label" "value par" "progress progress" "rule rule";/);
+  assert.match(uiAll, /#hud \{ padding-top: 6px; padding-bottom: 4px; \}/);
+  assert.match(uiAll, /unit === 4 \? "Unit 4 — Human vs\. Machine" : info\.title/);
+  // solver title untouched; UI overrides display title only
+});
+test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped", () => {
+  assert.match(uiAll, /#trend-panel \{ padding-bottom: 12px; \}/);
+  assert.match(uiAll, /const spLabelClash = sched\.some/);
+  assert.match(uiAll, /if \(!spLabelClash\) haloText\("SP", spFloatX, spFloatY, INK\);/);
+  assert.match(uiAll, /id="m-slice-scale-high" x="172" y="268"/);
+});
+test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
+  assert.match(uiAll, /#drawer \{ top: 124px; max-height: calc\(100% - 138px\); \}/);
+  assert.doesNotMatch(uiAll, /drawer-scroll-cue/);
+  assert.match(uiAll, /bottom: 146px; max-height: calc\(100% - 270px\);/);
+});
+test("REG-UC-127 speed live multiplier, one message home", () => {
+  assert.match(uiAll, /practiceNotice = `Speed \$\{speed\}× — this run is now Practice/);
+  assert.doesNotMatch(uiAll, /gate-hint"\)\.textContent = practiceNotice/);
+  assert.doesNotMatch(uiAll, /speed !== 1 && !practice/);
+});
+test("REG-UC-128 U2 power text spacing + harness bbox assertions", () => {
+  assert.match(uiAll, /#deck \{ gap: 28px; \}/);
+  assert.match(uiAll, /#slider-block \{ padding-right: 14px; \}/);
+  const harness = read("harness/role1_capture.py");
+  assert.match(harness, /def bbox_checks\(browser, base_url: str\) -> dict:/);
+  assert.match(harness, /fix1_unit\{unit\}_score_below_stripe/);
+  assert.match(harness, /fix4_speed_live_multiplier_single_message/);
+  assert.match(harness, /"bbox_checks": bbox_checks\(browser, base_url\),/);
 });

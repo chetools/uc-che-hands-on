@@ -1394,6 +1394,61 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-123"
+    },
+    {
+      "id": "UC-124",
+      "surface_id": "global_chrome",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Header SCORE label clipped by top stripe; U4 title behind KPI readouts",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-124"
+    },
+    {
+      "id": "UC-125",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Legend clipped; duplicate SP label at origin; U2 slice-colour label overlapped scale",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-125"
+    },
+    {
+      "id": "UC-126",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Drawer over banner with scroll-cue overlay; U1 scorecard penalty row over actuator plot",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-126"
+    },
+    {
+      "id": "UC-127",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Stale hardcoded Speed 2x message duplicated in banner and gate-hint",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-127"
+    },
+    {
+      "id": "UC-128",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U2 commanded/actual power text touches Start button border",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-128"
     }
   ]
 }

@@ -556,6 +556,145 @@ def role1c_states(browser, base_url: str) -> dict:
     return {"passed": not failures, "failures": failures, "captures": captures}
 
 
+
+def bbox_checks(browser, base_url: str) -> dict:
+    """M2 r3 deterministic bbox assertions at 1280x720 (the 5 fixes).
+
+    Zero overlap/clipping, measured from live bounding boxes:
+      fix1 SCORE label below header stripe (all units); U4 heading
+           clear of KPI readouts, exact shortened title.
+      fix2 legend inside trend card + not internally clipped, chart
+           >=200px; U2 slice label inside mimic, clear of swatches
+           and OUTLET, scale labels gapped.
+      fix3 drawer below status banner, heading fully visible;
+           U1 scorecard inside viewport, clear of the MV strip.
+      fix4 speed message shows the live multiplier, one message home
+           (banner only; gate-hint/message never repeat it).
+      fix5 U2 commanded/actual text clear of the Start button border.
+    """
+    checks = []
+
+    def record(name, ok, detail=""):
+        checks.append({"name": name, "ok": bool(ok), "detail": detail})
+
+    def box(page, sel):
+        return page.evaluate(
+            """(sel) => { const el = document.querySelector(sel);
+              if (!el) return null; const r = el.getBoundingClientRect();
+              return {left:r.left, top:r.top, right:r.right, bottom:r.bottom,
+                      width:r.width, height:r.height,
+                      scrollH: el.scrollHeight, clientH: el.clientHeight}; }""",
+            sel)
+
+    def overlap(a, b):
+        return bool(a and b and a["left"] < b["right"] and b["left"] < a["right"]
+                    and a["top"] < b["bottom"] and b["top"] < a["bottom"])
+
+    context = browser.new_context(viewport={"width": 1280, "height": 720})
+    page = context.new_page()
+    try:
+        for unit in UNITS:
+            page.goto(base_url, wait_until="load", timeout=15000)
+            click_first(page, unit_selectors(unit))
+            wait_ready(page)
+            page.wait_for_timeout(400)
+            hud, score = box(page, "#hud"), box(page, ".score-stat .hud-label")
+            record(f"fix1_unit{unit}_score_below_stripe",
+                   score and hud and score["top"] >= hud["top"] + 4,
+                   f"score_top={score and round(score['top'],1)} hud_top={hud and round(hud['top'],1)}")
+            legend, panel, chart = (box(page, "#chart-legend"),
+                                    box(page, "#trend-panel"), box(page, "#chart"))
+            record(f"fix2_unit{unit}_legend_inside_card",
+                   legend and panel and legend["bottom"] <= panel["bottom"] - 2
+                   and legend["scrollH"] <= legend["clientH"] + 1,
+                   f"legend_bottom={legend and round(legend['bottom'],1)} "
+                   f"panel_bottom={panel and round(panel['bottom'],1)} "
+                   f"scrollH={legend and legend['scrollH']} clientH={legend and legend['clientH']}")
+            record(f"fix2_unit{unit}_chart_ge_200",
+                   chart and chart["height"] >= 200,
+                   f"chart_h={chart and round(chart['height'],1)}")
+            if unit == 4:
+                title, kpi = box(page, "#unit-title"), box(page, "#readouts")
+                text = page.locator("#unit-title").inner_text().strip()
+                record("fix1_unit4_title_clear_of_kpi",
+                       text == "Unit 4 \u2014 Human vs. Machine" and not overlap(title, kpi),
+                       f"title={text!r} title_right={title and round(title['right'],1)} "
+                       f"kpi_left={kpi and round(kpi['left'],1)}")
+            if unit == 2:
+                mimic = box(page, "#mimic-panel")
+                lab = box(page, "#m-slice-label")
+                sw = box(page, ".m-slice-swatch")
+                lo, hi = box(page, "#m-slice-scale-low"), box(page, "#m-slice-scale-high")
+                record("fix2_unit2_slice_label_inside_mimic",
+                       lab and mimic and lab["left"] >= mimic["left"]
+                       and lab["right"] <= mimic["right"] and not overlap(lab, sw)
+                       and lo and hi and hi["left"] - lo["right"] >= 8,
+                       f"label=[{lab and round(lab['left'],1)},{lab and round(lab['right'],1)}] "
+                       f"mimic_right={mimic and round(mimic['right'],1)} "
+                       f"scale_gap={lo and hi and round(hi['left']-lo['right'],1)}")
+                stem, start = box(page, ".demand-stem"), box(page, "#btn-start")
+                record("fix5_unit2_power_text_clear_of_start",
+                       stem and start and start["left"] - stem["right"] >= 8,
+                       f"gap={stem and start and round(start['left']-stem['right'],1)}px")
+
+        # Fix 3 drawer: below banner, heading fully visible (Unit 3).
+        page.goto(base_url, wait_until="load", timeout=15000)
+        click_first(page, unit_selectors(3))
+        wait_ready(page)
+        page.locator("#btn-drawer").click()
+        page.wait_for_timeout(300)
+        drawer, banner = box(page, "#drawer"), box(page, "#banner")
+        head = box(page, ".drawer-head strong")
+        record("fix3_drawer_below_banner_heading_visible",
+               drawer and banner and head and drawer["top"] >= banner["bottom"] - 1
+               and head["top"] >= drawer["top"] and head["bottom"] <= drawer["bottom"]
+               and "scroll for more" not in body_text(page),
+               f"drawer_top={drawer and round(drawer['top'],1)} "
+               f"banner_bottom={banner and round(banner['bottom'],1)}")
+        page.locator("#btn-drawer-close").click()
+
+        # Fix 4 speed: live multiplier, one message home (Unit 1 running).
+        page.goto(base_url, wait_until="load", timeout=15000)
+        click_first(page, unit_selectors(1))
+        wait_ready(page)
+        click_first(page, start_selectors())
+        page.wait_for_timeout(400)
+        page.locator("#btn-speed").click()  # 1x -> 2x
+        page.wait_for_timeout(200)
+        page.locator("#btn-speed").click()  # 2x -> 4x (stale 2x must die)
+        page.wait_for_timeout(200)
+        banner_t = page.locator("#banner").inner_text()
+        button_t = page.locator("#btn-speed").inner_text()
+        others = page.locator("#gate-hint").inner_text() + page.locator("#message").inner_text()
+        record("fix4_speed_live_multiplier_single_message",
+               "Speed 4\u00d7" in banner_t and "Speed: 4\u00d7" in button_t
+               and "Speed 2\u00d7" not in banner_t and "Speed" not in others,
+               f"banner={banner_t.strip()!r} button={button_t.strip()!r}")
+
+        # Fix 3 scorecard: U1 trip debrief, clear of MV strip/viewport.
+        page.goto(base_url, wait_until="load", timeout=15000)
+        click_first(page, unit_selectors(1))
+        wait_ready(page)
+        _set_speed_4x(page)
+        click_first(page, start_selectors())
+        _drive_slider(page, 100)
+        for _ in range(60):
+            if page.locator("#scorecard").is_visible():
+                break
+            page.wait_for_timeout(500)
+        card, mv = box(page, "#scorecard"), box(page, "#mv-strip")
+        record("fix3_unit1_scorecard_clear_of_mv_strip",
+               card and mv and card["bottom"] <= mv["top"]
+               and card["left"] >= 0 and card["top"] >= 0
+               and card["right"] <= 1280 and card["bottom"] <= 720,
+               f"card_bottom={card and round(card['bottom'],1)} "
+               f"mv_top={mv and round(mv['top'],1)}")
+    except Exception as exc:
+        record("bbox_checks_completed", False, f"{type(exc).__name__}: {exc}")
+    context.close()
+    return {"passed": all(c["ok"] for c in checks), "checks": checks}
+
+
 def write_contact_sheet(report: dict) -> None:
     rows = []
     for cap in report["role1a"]["captures"]:
@@ -612,6 +751,7 @@ def main() -> int:
                     "role1a": role1a(browser, base_url),
                     "role1b": role1b(browser, base_url),
                     "role1c_states": role1c_states(browser, base_url),
+                    "bbox_checks": bbox_checks(browser, base_url),
                 }
             finally:
                 browser.close()
@@ -636,8 +776,15 @@ def main() -> int:
           f"({len(states.get('captures', []))} captures)")
     for f in states.get("failures", []):
         print(f"  1c FAIL: {f}")
+    bbox = report.get("bbox_checks", {})
+    print(f"BBox checks: {'PASS' if bbox.get('passed') else 'FAIL'} "
+          f"({sum(c['ok'] for c in bbox.get('checks', []))}/"
+          f"{len(bbox.get('checks', []))} at 1280x720)")
+    for c in bbox.get("checks", []):
+        if not c["ok"]:
+            print(f"  bbox FAIL: {c['name']} {c.get('detail', '')}")
     print(f"Report: {CAPTURES / 'report.json'}")
-    return 0 if report["role1a"]["passed"] else 1
+    return 0 if report["role1a"]["passed"] and bbox.get("passed") else 1
 
 
 if __name__ == "__main__":
