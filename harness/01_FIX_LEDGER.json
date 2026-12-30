@@ -1372,6 +1372,28 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-121"
+    },
+    {
+      "id": "UC-122",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Open drawer occludes its own #btn-drawer toggle (click intercepted by .drawer-head)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-122"
+    },
+    {
+      "id": "UC-123",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Harness finite_readouts false-fails pause/speed probes on digitless practice score-rule label",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-123"
     }
   ]
 }

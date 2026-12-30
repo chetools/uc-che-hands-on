@@ -125,13 +125,29 @@ def wait_ready(page, timeout_ms=10000) -> bool:
 
 
 def finite_readouts(page) -> dict:
-    """Score/timer readouts must exist and parse to finite numbers."""
+    """Score/timer readouts must exist and parse to finite numbers.
+
+    Read the actual HUD readouts by id. A generic [id*="score"] scan
+    also matched #score-rule, whose practice-state text ("practice pts
+    (not scored)") has no digits, so pause/speed probes false-failed
+    on a label that is not a numeric readout at all.
+    """
     texts = page.evaluate(
         """() => {
           const out = {};
+          for (const id of ['hud-score', 'hud-timer']) {
+            const el = document.getElementById(id);
+            if (el && (el.offsetParent !== null || el.getClientRects().length))
+              out[id] = el.innerText;
+          }
+          if (Object.keys(out).length === 2) return out;
           const els = document.querySelectorAll(
             '[data-testid*="score" i], [data-testid*="timer" i], [data-testid*="time" i], [id*="score" i], [id*="timer" i]');
-          els.forEach(el => { if (el.offsetParent !== null || el.getClientRects().length) out[el.getAttribute('data-testid') || el.id] = el.innerText; });
+          els.forEach(el => {
+            const key = el.getAttribute('data-testid') || el.id;
+            if (/rule|grade|diagnosis|card/i.test(key)) return;
+            if (el.offsetParent !== null || el.getClientRects().length) out[key] = el.innerText;
+          });
           return out;
         }"""
     )
@@ -337,18 +353,23 @@ def role1b(browser, base_url: str) -> dict:
         probes.append({"name": "unit_backtrack_1_4_1", "ok": False,
                        "detail": f"{type(exc).__name__}: {exc}"})
 
-    # 4. Pause / resume.
+    # 4. Pause / resume. Explicit ids: has-text("Resume") matches both
+    # #btn-start and #btn-pause once paused, so text selectors are
+    # ambiguous about which control actually resumed the run.
     snap = watch.snapshot()
     try:
-        click_first(page, start_selectors())  # ensure running
+        page.locator("#btn-start").click()  # ensure running
         page.wait_for_timeout(500)
-        if not click_first(page, ['[data-testid="pause"]', 'button:has-text("Pause")']):
-            raise RuntimeError("Pause control not found/clickable")
-        page.wait_for_timeout(700)
-        if not click_first(page, ['[data-testid="resume"]', 'button:has-text("Resume")',
-                                  'button:has-text("Start")']):
-            raise RuntimeError("Resume/Start control not found after Pause")
-        page.wait_for_timeout(700)
+        page.locator("#btn-pause").click()
+        page.wait_for_timeout(300)
+        if page.locator("#btn-pause").inner_text().strip() != "Resume":
+            raise RuntimeError("Pause did not flip #btn-pause to Resume")
+        page.wait_for_timeout(400)
+        page.locator("#btn-pause").click()  # resume
+        page.wait_for_timeout(300)
+        if page.locator("#btn-pause").inner_text().strip() != "Pause":
+            raise RuntimeError("Resume did not flip #btn-pause back to Pause")
+        page.wait_for_timeout(400)
         probes.append(probe_result(page, watch, snap, "pause_resume"))
     except Exception as exc:
         probes.append({"name": "pause_resume", "ok": False,
@@ -395,8 +416,15 @@ def role1b(browser, base_url: str) -> dict:
             raise RuntimeError("drawer did not open")
         if page.locator("#btn-drawer").get_attribute("aria-expanded") != "true":
             raise RuntimeError("drawer aria-expanded not true when open")
+        # Toggle must stay clickable with the drawer open (the open
+        # drawer once occluded it: Playwright click intercepted by
+        # .drawer-head). This click is the regression proof.
         page.locator("#btn-drawer").click()
         page.wait_for_timeout(200)
+        if page.locator("#drawer").is_visible():
+            raise RuntimeError("drawer did not close via toggle")
+        if page.locator("#btn-drawer").get_attribute("aria-expanded") != "false":
+            raise RuntimeError("drawer aria-expanded not false when closed")
         probes.append(probe_result(page, watch, snap, "drawer_toggle"))
     except Exception as exc:
         probes.append({"name": "drawer_toggle", "ok": False,
@@ -471,8 +499,14 @@ def role1c_states(browser, base_url: str) -> dict:
             if not page.locator("#drawer").is_visible():
                 failures.append(f"unit{unit}-drawer: drawer did not open")
             shot(f"unit{unit}-drawer-1280x720")
-            page.locator("#btn-drawer").click()
+            # Close via the drawer's own Close button so one overlay
+            # defect cannot cascade-abort every remaining state capture;
+            # Role 1b's drawer_toggle still proves the toggle itself
+            # stays clickable while the drawer is open.
+            page.locator("#btn-drawer-close").click()
             page.wait_for_timeout(200)
+            if page.locator("#drawer").is_visible():
+                failures.append(f"unit{unit}-drawer: drawer did not close")
             _set_speed_4x(page)
             click_first(page, start_selectors())
             page.wait_for_timeout(1600)  # ~6.4s sim at 4x

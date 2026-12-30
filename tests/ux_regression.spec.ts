@@ -571,7 +571,7 @@ test("REG-UC-091 U1 disturbance lamp and magnitude separate rows", () => {
 });
 test("REG-UC-092 drawer top, scrollbar, close, 42 percent", () => {
   assert.match(uiAll, /width: 42%; max-width: 42%; overflow-y: scroll/);
-  assert.match(uiAll, /#drawer \{ width: 40%; max-width: 40%; \}/);
+  assert.match(uiAll, /width: 40%; max-width: 40%;\s+top: 104px;/);
   assert.match(uiAll, /drawer\.scrollTop = 0/);
   assert.match(uiAll, /id="btn-drawer-close"/);
   assert.match(uiAll, /Under the hood — model, scoring, practice rules/);
@@ -727,4 +727,18 @@ test("REG-UC-121 terminal controls aria-disabled with reason, no negative zero",
   assert.match(uiAll, /setGate\("btn-seed", phase !== "finished"\);/);
   assert.match(uiAll, /speed is locked until Reset/);
   assert.match(uiAll, /parseFloat\(text\) === 0 \? \(0\)\.toFixed\(digits\)/);
+});
+test("REG-UC-122 open drawer never occludes its own toggle", () => {
+  // Drawer opens below the 36px mission row; toggle stacks above it.
+  assert.match(uiAll, /#btn-drawer \{ position: relative; z-index: 9; \}/);
+  assert.match(uiAll, /top: 104px; max-height: calc\(100% - 118px\);/);
+});
+test("REG-UC-123 finite_readouts reads HUD ids, not the score-rule label", () => {
+  const harness = read("harness/role1_capture.py");
+  assert.match(harness, /\['hud-score', 'hud-timer'\]/);
+  assert.match(harness, /rule\|grade\|diagnosis\|card/);
+  // Pause probe uses explicit ids (has-text Resume is ambiguous) and
+  // Role 1c closes the drawer via its Close button, not the toggle.
+  assert.match(harness, /page\.locator\("#btn-pause"\)\.click\(\)/);
+  assert.match(harness, /page\.locator\("#btn-drawer-close"\)\.click\(\)/);
 });

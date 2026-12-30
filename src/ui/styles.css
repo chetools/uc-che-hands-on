@@ -560,7 +560,15 @@ html, body { max-width: 100%; }
 @media (min-width: 1025px) {
   #mission-row { align-items: flex-start; min-height: 36px; }
   #briefing { white-space: normal; overflow: visible; line-height: 1.35; }
-  #drawer { width: 40%; max-width: 40%; }
+  /* Drawer opens below the mission row: the taller (36px) mission row
+     pushed #btn-drawer's click centre under the old top:74px drawer,
+     so the open drawer intercepted clicks meant for its own toggle.
+     Toggle also stacks above the drawer as a belt-and-braces guard. */
+  #btn-drawer { position: relative; z-index: 9; }
+  #drawer {
+    width: 40%; max-width: 40%;
+    top: 104px; max-height: calc(100% - 118px);
+  }
   #drawer-text { white-space: pre-line; }
   .drawer-scroll-cue {
     position: sticky; bottom: 0; text-align: center; font-size: 11px;
