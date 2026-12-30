@@ -739,3 +739,69 @@ html, body { max-width: 100%; }
   #deck { padding-top: 5px; padding-bottom: 4px; }
   #slider-wrap, #demand { height: 34px; }
 }
+
+/* ---------- M2 r4 trace identity colours ----------
+   One colour per driver everywhere: You/PV deep blue #1d4ed8,
+   PID teal #0d9488, MPC purple #7c3aed, SP slate #475569.
+   Legend swatches and pace pills match the canvas traces exactly.
+   MV strip unchanged: demand crimson, stem amber. */
+:root {
+  --you-blue: #1d4ed8;
+  --pid-teal: #0d9488;
+  --mpc-purple: #7c3aed;
+  --sp-slate: #475569;
+}
+.swatch.pv { background: var(--you-blue); height: 5px; }
+.swatch.sp { background: repeating-linear-gradient(90deg, var(--sp-slate) 0 5px, transparent 5px 9px); }
+.swatch.sp-schedule { background: repeating-linear-gradient(90deg, var(--sp-slate) 0 3px, transparent 3px 8px); opacity: .65; }
+#chart-legend .swatch.pid-ghost, #chart-legend .swatch.mpc-ghost { width: 22px; height: 5px; }
+.swatch.pid-ghost { background: var(--pid-teal); }
+.swatch.mpc-ghost { background: var(--mpc-purple); }
+.swatch.predicted-line {
+  background: repeating-linear-gradient(90deg, var(--mpc-purple) 0 7px, transparent 7px 11px);
+}
+.ghost-chip.manual { border-color: var(--you-blue); color: var(--you-blue); border-style: solid; }
+.ghost-chip.pid { border-color: var(--pid-teal); color: var(--pid-teal); border-style: solid; }
+.ghost-chip.mpc { border-color: var(--mpc-purple); color: var(--mpc-purple); border-style: solid; }
+
+/* ---------- M2 r4 geometry gate fixes ----------
+   Measured by harness/geometry_gate.py at 1280x720 + 1366x768:
+   stacked label/value pairs need >=4px sibling clearance, legend
+   message must wrap inside the card (was 1055px wide, off-viewport),
+   toggle buttons must actually wrap (#run-controls button ID rule
+   was defeating the .toggle-row wrap rule on specificity). */
+@media (min-width: 1025px) {
+  .brand-text { gap: 4px; }
+  .brand-text strong { line-height: 1.25; }
+  .pseudonym-text { gap: 4px; }
+  .hud-stat { gap: 4px; }
+  .hud-value { line-height: 1.15; }
+  .score-stat { row-gap: 4px; }
+  .score-stat #par-progress { height: 4px; margin-top: 0; }
+  .score-stat .score-rule { line-height: 1.1; }
+  .readout { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+  .readout #margin-gauge { align-self: stretch; }
+  .demand-stem strong { margin-left: 2px; }
+  #chart-legend {
+    flex-wrap: wrap; row-gap: 4px; column-gap: 14px;
+    overflow: visible; min-height: 0;
+  }
+  #chart-legend #message {
+    flex: 1 1 100%; margin-left: 0; text-align: left;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  #run-controls .toggle-row button {
+    white-space: normal; font-size: 11px; line-height: 1.15;
+    padding: 5px 4px;
+  }
+}
+/* Short-viewport reclaim: at 720px tall the wrapped legend message
+   (Unit 2 briefing is two lines) pushed the legend into the deck.
+   Rows yield ~14px; chart keeps its >=200px pin. */
+@media (min-width: 1025px) and (max-height: 760px) {
+  #mv-chart { height: 30px; min-height: 30px; }
+  #trend-panel { gap: 2px; }
+  .readout { padding: 2px 8px; }
+  .ghost-chip { padding: 1px 8px; }
+  #ghost-row { min-height: 17px; }
+}

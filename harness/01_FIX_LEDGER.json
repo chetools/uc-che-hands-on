@@ -1493,6 +1493,39 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-132"
+    },
+    {
+      "id": "UC-133",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Unit 4 traces ambiguous black/grey dashed: You/PV blue #1d4ed8 2.8px, PID teal #0d9488, MPC purple #7c3aed + horizon fan, SP slate #475569 1.8px; end labels/pills/legend colour-matched, MV demand crimson/stem amber kept",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-133"
+    },
+    {
+      "id": "UC-134",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "No exhaustive geometry proof: harness/geometry_gate.py drives Units 1-4 idle/drawer/mid-run/near-trip/debrief at 1280x720 + 1366x768, fails on any overlap/clip/<4px sibling spacing; measured 0 overlaps, 141 clips, 499 spacing -> fixed to 0/0/0 (30 states)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-134"
+    },
+    {
+      "id": "UC-135",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Legend message 1055px wide off-viewport, toggle labels nowrap (ID specificity defeating wrap rule, scrollWidth 149 > client 97), stacked label/value sibling gaps 0-2px, SVG label rows <4px: gaps/wrap/row spacing fixed, short-viewport row reclaim keeps chart >=200px",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-135"
     }
   ]
 }

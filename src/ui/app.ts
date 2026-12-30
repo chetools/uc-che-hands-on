@@ -137,6 +137,10 @@ const DECK: Record<UnitId, DeckCopy> = {
 
 const INK = "#000000", CRIMSON = "#E00122", EMERALD = "#15803D", AMBER = "#D97706";
 const GREY = "#737373", DGREY = "#404040", LGREY = "#D4D4D4", SURFACE = "#F8FAFC", WHITE = "#FFFFFF";
+// M2 r4 trace identity: one colour per driver, everywhere (chart,
+// end labels/dots, pace pills, legend). You/PV blue, PID teal,
+// MPC purple, SP slate. MV strip keeps demand crimson / stem amber.
+const YOU_BLUE = "#1d4ed8", PID_TEAL = "#0d9488", MPC_PURPLE = "#7c3aed", SP_SLATE = "#475569";
 
 const pipe = (d: string, colour = INK): string =>
   `<path d="${d}" fill="none" stroke="${colour}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -171,7 +175,7 @@ function tankMimic(): string {
     <line id="m-sp-line" x1="126" y1="230" x2="286" y2="230" stroke="${INK}" stroke-width="2.5" stroke-dasharray="7 5"/>
     <text id="m-sp-label" x="122" y="234" text-anchor="end" font-size="11" font-weight="700" fill="${INK}">SP 45%</text>
     <text id="m-trip-high-label" x="205" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="${CRIMSON}">100% TRIP</text>
-    <text id="m-pv-label" x="205" y="166" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
+    <text id="m-pv-label" x="205" y="171" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
     ${pipe("M 280 290 L 302 290 L 302 320")}
     <circle cx="302" cy="302" r="10" fill="${WHITE}" stroke="${INK}" stroke-width="2.5"/>
     <text x="302" y="306" text-anchor="middle" font-size="11" font-weight="800" fill="${INK}">P</text>
@@ -192,7 +196,7 @@ function thermalMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Heated pipe with transport delay">
     ${label(16, 124, "INLET")}
     ${label(196, 92, "PLUG-FLOW PIPE", "middle")}
-    ${label(196, 110, "heat takes ~6.5 s to arrive", "middle", GREY, 11)}
+    ${label(196, 115, "heat takes ~6.5 s to arrive", "middle", GREY, 11)}
     ${pipe("M 14 197 L 304 197")}
     ${segs}
     <rect x="122" y="174" width="176" height="46" fill="none" stroke="${INK}" stroke-width="3"/>
@@ -207,7 +211,7 @@ function thermalMimic(): string {
     ${label(270, 144, "SENSOR", "end")}
     ${label(306, 270, "OUTLET", "end", GREY, 12, 700)}
     <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
-    ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
+    ${label(75, 293, "heater lag ~1.65 s", "middle", GREY, 11)}
     <path d="M 122 276 L 122 286 L 292 286 L 292 276" fill="none" stroke="${GREY}" stroke-width="2"/>
     ${label(207, 304, "6.5 s transport dead time", "middle", GREY, 11)}
     <g id="m-heat-front" opacity="0">
@@ -228,7 +232,7 @@ function thermalMimic(): string {
 }
 
 function cstrMimic(): string {
-  return `<svg viewBox="0 0 320 370" role="img" aria-label="Exothermic reactor with cooling jacket">
+  return `<svg viewBox="0 0 320 384" role="img" aria-label="Exothermic reactor with cooling jacket">
     ${label(160, 26, "More coolant → temperature falls", "middle", INK, 12.5, 700)}
     ${disturbanceLamp(16, 50, "FEED CONC. DISTURBANCE")}
     <text id="m-disturbance-mag" x="306" y="54" text-anchor="end" font-size="11" font-weight="700" fill="${INK}">feed ×1.00</text>
@@ -246,12 +250,12 @@ function cstrMimic(): string {
       <line x1="136" y1="246" x2="192" y2="246"/>
       <line x1="142" y1="262" x2="186" y2="262"/>
     </g>
-    <rect x="124" y="142" width="80" height="88" rx="8" fill="${WHITE}" opacity="0.94"/>
+    <rect x="124" y="140" width="80" height="110" rx="8" fill="${WHITE}" opacity="0.94"/>
     <text id="m-pv-label" x="164" y="162" text-anchor="middle" font-size="15" font-weight="800" fill="${INK}">—</text>
-    ${label(164, 177, "REACTOR TEMP", "middle", GREY, 9.5)}
-    <text id="m-ca-label" x="164" y="193" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">CA — mol/L</text>
-    <text id="m-conv-label" x="164" y="208" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">conv —</text>
-    ${label(164, 222, "vs current feed", "middle", GREY, 9)}
+    ${label(164, 182, "REACTOR TEMP", "middle", GREY, 9.5)}
+    <text id="m-ca-label" x="164" y="202" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">CA — mol/L</text>
+    <text id="m-conv-label" x="164" y="222" text-anchor="middle" font-size="10.5" font-weight="700" fill="${INK}">conv —</text>
+    ${label(164, 240, "vs current feed", "middle", GREY, 9)}
     ${pipe("M 220 170 L 252 170 L 252 326", LGREY)}
     ${arrow(252, 324, 90)}
     <text x="268" y="238" text-anchor="middle" font-size="11" fill="${GREY}" transform="rotate(-90 268 238)">JACKET OUT</text>
@@ -273,8 +277,8 @@ function cstrMimic(): string {
     <rect id="m-heat-rem-jacket" x="124" y="330" width="40" height="10" fill="${EMERALD}"/>
     <rect id="m-heat-rem-sensible" x="164" y="330" width="16" height="10" fill="${DGREY}"/>
     <text id="m-heat-rem-val" x="226" y="340" font-size="11" font-weight="700" fill="${INK}">— K/s</text>
-    <text x="124" y="354" font-size="9.5" fill="${GREY}">REM = jacket + feed sensible heat</text>
-    <text id="m-imbalance" x="164" y="368" text-anchor="middle" font-size="10.5" font-weight="700" fill="${GREY}">GEN − REM = — K/s</text>
+    <text x="124" y="359" font-size="9.5" fill="${GREY}">REM = jacket + feed sensible heat</text>
+    <text id="m-imbalance" x="164" y="379" text-anchor="middle" font-size="10.5" font-weight="700" fill="${GREY}">GEN − REM = — K/s</text>
   </svg>`;
 }
 
@@ -521,7 +525,7 @@ function drawChart(): void {
   const sched = (unit === 1 ? DESIGN.unit1.spSchedule
     : unit === 2 ? DESIGN.unit2.spSchedule : DESIGN.cstr.spSchedule) as readonly { tS: number; value: number }[];
   ctx.save();
-  ctx.strokeStyle = GREY; ctx.lineWidth = 1.6; ctx.setLineDash([3, 5]); ctx.globalAlpha = 0.75;
+  ctx.strokeStyle = SP_SLATE; ctx.lineWidth = 1.4; ctx.setLineDash([3, 5]); ctx.globalAlpha = 0.55;
   ctx.beginPath();
   sched.forEach((step, i) => {
     const nextT = i + 1 < sched.length ? sched[i + 1].tS : dur;
@@ -556,7 +560,7 @@ function drawChart(): void {
   for (const step of sched) {
     haloText(`SP ${fmt(step.value, 0)}`,
       clamp(x(step.tS) + 5, PAD_L + 4, PAD_L + plotW - 46),
-      clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4), DGREY);
+      clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4), SP_SLATE);
   }
   ctx.restore();
   ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.34;
@@ -624,8 +628,8 @@ function drawChart(): void {
     ctx.stroke();
     ctx.restore();
   };
-  // Ghost benchmarks (Unit 4): PID grey dashed, MPC black dotted, drawn
-  // genuinely faint; revealed only to elapsed time. During the
+  // Ghost benchmarks (Unit 4): PID teal, MPC purple, solid 2.4px;
+  // revealed only to elapsed time. During the
   // run: revealed only up to elapsed time. After finish: full trace.
   // End labels sit on the outer side of each trace (upper trace labelled
   // above, lower below) with a white halo, inset from the right edge —
@@ -643,11 +647,11 @@ function drawChart(): void {
       const isPid = ghost.mode === "pid";
       trace(
         pts.map((pt) => ({ t: pt.t, v: pt.pv })),
-        isPid ? DGREY : INK, 3.4, isPid ? [10, 4] : [2, 3],
-        0.92,
+        isPid ? PID_TEAL : MPC_PURPLE, 2.4, [],
+        0.95,
       );
       const endPt = pts[pts.length - 1];
-      ctx.fillStyle = isPid ? DGREY : INK;
+      ctx.fillStyle = isPid ? PID_TEAL : MPC_PURPLE;
       ctx.beginPath(); ctx.arc(x(endPt.t), y(endPt.pv), 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = WHITE; ctx.lineWidth = 1.8; ctx.stroke();
     }
@@ -663,7 +667,7 @@ function drawChart(): void {
       const isPid = ghost.mode === "pid";
       const above = ghost.mode === upper;
       const labelText = isPid ? "PID benchmark" : "MPC benchmark";
-      ctx.fillStyle = isPid ? DGREY : INK;
+      ctx.fillStyle = isPid ? PID_TEAL : MPC_PURPLE;
       ctx.beginPath(); ctx.arc(x(end.t), y(end.pv), 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
       const nearStart = end.t < dur / 2;
@@ -671,7 +675,7 @@ function drawChart(): void {
       haloText(labelText,
         nearStart ? x(end.t) + 10 : Math.min(x(end.t) - 8, PAD_L + plotW - 10),
         clamp(y(end.pv) + (above ? -9 : 17), padT + 12, padT + plotH - 4),
-        isPid ? DGREY : INK);
+        isPid ? PID_TEAL : MPC_PURPLE);
     }
   }
   // MPC predicted path: 30 s ahead from the feed analyzer + model.
@@ -679,22 +683,40 @@ function drawChart(): void {
     const pts = state.predictedTrajectory.map((pt) => ({
       t: finite(state.tS) + finite(pt.tS), v: finite(pt.pv),
     })).filter((pt) => pt.t <= dur);
-    trace(pts, AMBER, 2.6, [7, 4], 0.95);
+    // Translucent horizon fan: uncertainty band widening with horizon
+    // (+/-0.3 K now to +/-1.5 K at 30 s) under the purple path.
+    if (pts.length > 1) {
+      ctx.save();
+      ctx.fillStyle = MPC_PURPLE; ctx.globalAlpha = 0.14;
+      ctx.beginPath();
+      pts.forEach((pt, i) => {
+        const spread = 0.3 + 1.2 * clamp((pt.t - finite(state.tS)) / 30, 0, 1);
+        const px = x(pt.t), py = y(pt.v + spread);
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      });
+      [...pts].reverse().forEach((pt) => {
+        const spread = 0.3 + 1.2 * clamp((pt.t - finite(state.tS)) / 30, 0, 1);
+        ctx.lineTo(x(pt.t), y(pt.v - spread));
+      });
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    trace(pts, MPC_PURPLE, 2.4, [7, 4], 0.95);
     if (pts.length) {
       const end = pts[pts.length - 1];
       ctx.font = "700 11px Inter, system-ui, sans-serif";
       ctx.textAlign = "right";
       haloText("MPC predicted path (feed analyzer + model)",
         Math.min(x(end.t), PAD_L + plotW - 6),
-        clamp(y(end.v) - 10, padT + 12, padT + plotH - 4), DGREY);
+        clamp(y(end.v) - 10, padT + 12, padT + plotH - 4), MPC_PURPLE);
     }
   }
-  // Setpoint: dark, thick dashed line above the band, labelled at right.
+  // Setpoint: slate 1.8px dashed line above the band, labelled at right.
   const spPts = history.length
     ? history.map((pt) => ({ t: pt.t, v: pt.sp }))
     : [{ t: 0, v: finite(state.sp) }];
-  trace(spPts, INK, 2.6, [8, 4], 0.9);
-  ctx.fillStyle = INK;
+  trace(spPts, SP_SLATE, 1.8, [8, 4], 0.95);
+  ctx.fillStyle = SP_SLATE;
   ctx.beginPath(); ctx.arc(x(elapsedT), y(state.sp), 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.font = "800 11px Inter, system-ui, sans-serif";
@@ -708,15 +730,15 @@ function drawChart(): void {
     const ly = clamp(y(step.value) - halfBandPx - 7, padT + 11, padT + plotH - 4);
     return Math.abs(spFloatX - lx) < 52 && Math.abs(spFloatY - ly) < 15;
   });
-  if (!spLabelClash) haloText("SP", spFloatX, spFloatY, INK);
+  if (!spLabelClash) haloText("SP", spFloatX, spFloatY, SP_SLATE);
   // PV trace: in-scale solid; beyond the axis it continues as a hatched
   // crimson edge line (never a flat steady-looking clamp at the frame).
   ctx.save();
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 2.8;
   for (let i = 1; i < history.length; i++) {
     const a = history[i - 1], b = history[i];
     const offScale = b.pv > hi || b.pv < lo || a.pv > hi || a.pv < lo;
-    ctx.strokeStyle = offScale ? CRIMSON : INK;
+    ctx.strokeStyle = offScale ? CRIMSON : YOU_BLUE;
     ctx.setLineDash(offScale ? [3, 3] : []);
     ctx.beginPath();
     ctx.moveTo(x(a.t), y(a.pv));
@@ -732,9 +754,15 @@ function drawChart(): void {
   ctx.restore();
   if (history.length) {
     const last = history[history.length - 1];
-    ctx.fillStyle = state.tripped ? CRIMSON : state.inSpec ? EMERALD : AMBER;
+    ctx.fillStyle = state.tripped ? CRIMSON : YOU_BLUE;
     ctx.beginPath(); ctx.arc(x(last.t), y(last.pv), 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.stroke();
+    if (unit === 4 && last.t >= 2 && !(last.pv > hi || last.pv < lo)) {
+      ctx.font = "800 11px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      haloText("You", clamp(x(last.t) + 9, PAD_L + 4, PAD_L + plotW - 34),
+        clamp(y(last.pv) - 9, padT + 12, padT + plotH - 4), YOU_BLUE);
+    }
     // Trace clipping indicator: PV beyond the axis gets an edge arrow
     // with its true value; the time axis always spans the full duration.
     if (last.pv > hi || last.pv < lo) {

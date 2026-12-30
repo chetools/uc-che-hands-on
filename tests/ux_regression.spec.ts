@@ -130,7 +130,7 @@ function uiFiles(): { rel: string; text: string }[] {
 
 const ALLOWED_HEX = new Set([
   "#E00122", "#000000", "#FFFFFF", "#F8FAFC", "#15803D", "#D97706",
-]);
+, "#1D4ED8", "#0D9488", "#7C3AED", "#475569"]);
 
 function hexAllowed(raw: string): boolean {
   let hex = raw.toUpperCase();
@@ -157,7 +157,7 @@ test("DOM contract: data-calc-status hook, palette, no logo, aria-disabled", (t)
       assert.ok(
         hexAllowed(m[0]),
         `${f.rel}: colour ${m[0]} outside palette ` +
-          `(#E00122 #000000 #FFFFFF #F8FAFC #15803D #D97706 + neutral greys)`,
+          `(#E00122 #000000 #FFFFFF #F8FAFC #15803D #D97706 + r4 trace #1d4ed8 #0d9488 #7c3aed #475569 + neutral greys)`,
       );
     }
     assert.doesNotMatch(
@@ -363,7 +363,7 @@ test("REG-UC-054 U1 rate labels in reserved rows", () => {
   assert.match(uiAll, /id="m-outflow-rate" x="306" y="362"/);
 });
 test("REG-UC-055 CSTR mimic relayout cells", () => {
-  assert.match(uiAll, /id="m-imbalance" x="164" y="368"/);
+  assert.match(uiAll, /id="m-imbalance" x="164" y="379"/);
   assert.match(uiAll, /id="m-heat-gen" x="124" y="308"/);
   assert.match(uiAll, /More coolant → temperature falls", "middle", INK, 12\.5, 700/);
 });
@@ -462,7 +462,7 @@ test("REG-UC-072 scorecard inside viewport, rows wrap", () => {
 test("REG-UC-073 reactor labels clear, CA pill inside vessel", () => {
   assert.match(uiAll, /label\(14, 254, "COOLANT"\)/);
   assert.match(uiAll, /rotate\(-90 268 238\)">JACKET OUT/);
-  assert.match(uiAll, /<rect x="124" y="142" width="80" height="88"/);
+  assert.match(uiAll, /<rect x="124" y="140" width="80" height="110"/);
   assert.match(uiAll, /id="m-conv-label"/);
 });
 test("REG-UC-074 drawer 46% scrollable, disclosure top", () => {
@@ -591,8 +591,8 @@ test("REG-UC-094 U2 heat front scale legend and marker", () => {
   assert.match(uiAll, /pct > 62 \? CRIMSON : pct > 34 \? AMBER/);
 });
 test("REG-UC-095 ghost trace thick, end dot, labels from 5s", () => {
-  assert.match(uiAll, /isPid \? DGREY : INK, 3\.4/);
-  assert.match(uiAll, /0\.92,/);
+  assert.match(uiAll, /isPid \? PID_TEAL : MPC_PURPLE, 2\.4, \[\],/);
+  assert.match(uiAll, /0\.95,/);
   assert.match(uiAll, /Ghost labels from 5 s elapsed/);
 });
 test("REG-UC-096 REM caption fits, GEN REM fixed common scale", () => {
@@ -752,7 +752,7 @@ test("REG-UC-124 header SCORE below stripe, U4 title shortened clear of KPI", ()
 test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped", () => {
   assert.match(uiAll, /#trend-panel \{ padding-bottom: 12px; \}/);
   assert.match(uiAll, /const spLabelClash = sched\.some/);
-  assert.match(uiAll, /if \(!spLabelClash\) haloText\("SP", spFloatX, spFloatY, INK\);/);
+  assert.match(uiAll, /if \(!spLabelClash\) haloText\("SP", spFloatX, spFloatY, SP_SLATE\);/);
   assert.match(uiAll, /id="m-slice-scale-high" x="172" y="268"/);
 });
 test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
@@ -799,4 +799,23 @@ test("REG-UC-132 run-control rows fit 308px column, no viewport overflow", () =>
   assert.match(uiAll, /#gate-hint \{ overflow-wrap: anywhere; \}/);
   assert.match(uiAll, /#run-controls \{ flex: 0 0 308px; min-width: 0; \}/);
   assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+});
+
+/* ---------- M2 r4 geometry gate + trace colours (UC-133..135) ---------- */
+test("REG-UC-133 trace identity colours exact hex, legend/pills matched", () => {
+  assert.match(uiAll, /YOU_BLUE = "#1d4ed8", PID_TEAL = "#0d9488", MPC_PURPLE = "#7c3aed", SP_SLATE = "#475569"/);
+  assert.match(uiAll, /You — process value/);
+  const geo = read("tests/geometry_gate.spec.ts");
+  assert.match(geo, /REG-GEO-001/);
+});
+test("REG-UC-134 deterministic geometry gate 0/0/0 both viewports", () => {
+  const gate = read("harness/geometry_gate.py");
+  assert.match(gate, /VIEWPORTS = \[\(1280, 720\), \(1366, 768\)\]/);
+  assert.match(gate, /MIN_CLEARANCE_PX = 4/);
+  assert.match(gate, /PASS \(0\/0\/0\)/);
+});
+test("REG-UC-135 legend message wraps in card, toggle buttons wrap", () => {
+  assert.match(uiAll, /#chart-legend #message \{\n    flex: 1 1 100%;/);
+  assert.match(uiAll, /#run-controls \.toggle-row button \{\n    white-space: normal;/);
+  assert.match(uiAll, /\.hud-stat \{ gap: 4px; \}/);
 });
