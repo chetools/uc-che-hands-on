@@ -95,20 +95,20 @@ function valveSvg(x: number, y: number, id: string): string {
 
 function tankMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Tank with inflow valve and outflow">
-    ${label(16, 62, "INFLOW")}
-    ${pipe("M 16 88 L 185 88 L 185 118")}
-    ${arrow(38, 88, 0)}${arrow(185, 112, 90)}
-    ${valveSvg(92, 88, "m-valve-label")}
-    <rect x="105" y="120" width="160" height="210" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
-    <rect id="m-level" x="108" y="230" width="154" height="97" fill="${EMERALD}" opacity="0.55"/>
-    <line id="m-sp-line" x1="98" y1="220" x2="272" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
-    <text id="m-sp-label" x="94" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
-    ${label(94, 126, "100% TRIP", "end", CRIMSON, 12, 700)}
-    ${label(94, 334, "0% TRIP", "end", CRIMSON, 12, 700)}
-    <text id="m-pv-label" x="185" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
-    ${pipe("M 265 302 L 294 302 L 294 332")}
-    ${arrow(294, 330, 90)}
-    ${label(306, 356, "OUTFLOW (disturbance)", "end")}
+    ${label(16, 58, "INFLOW")}
+    ${pipe("M 16 84 L 200 84 L 200 114")}
+    ${arrow(34, 84, 0)}${arrow(200, 108, 90)}
+    ${valveSvg(76, 84, "m-valve-label")}
+    <rect x="120" y="120" width="160" height="210" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
+    <rect id="m-level" x="123" y="230" width="154" height="97" fill="${EMERALD}" opacity="0.55"/>
+    <line id="m-sp-line" x1="112" y1="220" x2="288" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
+    <text id="m-sp-label" x="108" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
+    ${label(126, 110, "100% TRIP", "start", CRIMSON, 12, 700)}
+    ${label(126, 352, "0% TRIP", "start", CRIMSON, 12, 700)}
+    <text id="m-pv-label" x="200" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
+    ${pipe("M 280 302 L 302 302 L 302 328")}
+    ${arrow(302, 326, 90)}
+    ${label(306, 352, "OUTFLOW (disturbance)", "end")}
   </svg>`;
 }
 
@@ -119,8 +119,8 @@ function thermalMimic(): string {
   }
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Heated pipe with transport delay">
     ${label(16, 124, "INLET")}
-    ${label(205, 140, "PLUG-FLOW PIPE", "middle")}
-    ${label(205, 157, "heat takes ~6.5 s to arrive", "middle", GREY, 11)}
+    ${label(196, 92, "PLUG-FLOW PIPE", "middle")}
+    ${label(196, 110, "heat takes ~6.5 s to arrive", "middle", GREY, 11)}
     ${pipe("M 14 197 L 304 197")}
     ${segs}
     <rect x="122" y="174" width="176" height="46" fill="none" stroke="${INK}" stroke-width="3"/>
@@ -129,16 +129,16 @@ function thermalMimic(): string {
     ${label(75, 168, "HEATER", "middle")}
     <path d="M 42 228 q 9 -30 18 0 q 9 -30 18 0 q 9 -30 18 0" fill="none" stroke="${AMBER}" stroke-width="5"/>
     ${arrow(112, 197, 0)}${arrow(300, 197, 0)}
-    <circle cx="272" cy="104" r="17" fill="${WHITE}" stroke="${INK}" stroke-width="3"/>
-    <text x="272" y="109" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">T</text>
-    <line x1="272" y1="121" x2="272" y2="174" stroke="${INK}" stroke-width="2.5"/>
-    ${label(248, 108, "SENSOR", "end")}
+    <circle cx="292" cy="140" r="16" fill="${WHITE}" stroke="${INK}" stroke-width="3"/>
+    <text x="292" y="145" text-anchor="middle" font-size="13" font-weight="700" fill="${INK}">T</text>
+    <line x1="292" y1="156" x2="292" y2="174" stroke="${INK}" stroke-width="2.5"/>
+    ${label(270, 144, "SENSOR", "end")}
     ${label(306, 242, "OUTLET", "end")}
     <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
     ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
-    <path d="M 128 262 L 128 270 L 292 270 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
-    ${label(210, 290, "6.5 s transport dead time", "middle", GREY, 11)}
-    <text id="m-pv-label" x="160" y="330" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
+    <path d="M 122 262 L 122 272 L 292 272 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
+    ${label(207, 292, "6.5 s transport dead time (heater → sensor)", "middle", GREY, 11)}
+    <text id="m-pv-label" x="160" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
   </svg>`;
 }
 
@@ -177,7 +177,7 @@ const CAPTIONS: Record<UnitId, string> = {
   1: "In − Out = Accumulation. The stem lags your demand — brake early, overflow ends the run.",
   2: "Two delays stack: heater power lags your slider (~1.65 s mean), then the heat needs 6.5 s to travel the pipe. Small moves, then wait.",
   3: "Hotter reacts faster, which makes it hotter. More coolant → temperature falls; coolant is your only brake — quench ends the run too.",
-  4: "Same reactor, same disturbances, three controllers. Faint ghost traces show the PID and MPC benchmark runs. Watch what knowing the future is worth.",
+  4: "Same reactor, same disturbances, three controllers. Faint benchmark previews show before you start, then reveal only as far as you have run. Watch what knowing the future is worth.",
 };
 
 function updateMimic(): void {
@@ -272,50 +272,73 @@ function drawChart(): void {
   const setup = setupCanvas("chart");
   if (!setup) return;
   const { ctx, w, h } = setup;
-  const padT = 14, padB = 24;
+  // Reserved annotation strips OUTSIDE the plot: off-scale trip markers
+  // live there, never on a gridline implying that gridline's value.
+  const padT = 30, padB = 44;
   const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
   const dur = Math.max(1, finite(state.durationS, 90));
   const { lo, hi, tick } = AXIS[unit];
   const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
   const y = (v: number): number =>
     padT + (1 - clamp((finite(v, lo) - lo) / (hi - lo), 0, 1)) * plotH;
+  const haloText = (text: string, tx: number, ty: number, colour: string): void => {
+    ctx.save();
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = WHITE; ctx.lineWidth = 4;
+    ctx.strokeText(text, tx, ty);
+    ctx.fillStyle = colour;
+    ctx.fillText(text, tx, ty);
+    ctx.restore();
+  };
 
   ctx.font = "11px Inter, system-ui, sans-serif";
-  // target band
+  // Target band follows the setpoint history (stepped), extended at the
+  // current setpoint to the right edge so the scoring region is explicit.
+  const halfBand = Math.max(0, (state.bandHigh - state.bandLow) / 2);
+  const bandPts = history.length
+    ? [...history.map((pt) => ({ t: pt.t, sp: pt.sp })), { t: dur, sp: finite(state.sp) }]
+    : [{ t: 0, sp: finite(state.sp) }, { t: dur, sp: finite(state.sp) }];
   ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.18;
-  ctx.fillRect(PAD_L, y(state.bandHigh), plotW, Math.max(2, y(state.bandLow) - y(state.bandHigh)));
+  ctx.beginPath();
+  bandPts.forEach((pt, i) => {
+    const px = x(pt.t), py = y(pt.sp + halfBand);
+    i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+  });
+  [...bandPts].reverse().forEach((pt) => ctx.lineTo(x(pt.t), y(pt.sp - halfBand)));
+  ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
-  // grid + round PV ticks
+  // grid + round PV ticks (plot area only)
   ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1; ctx.textAlign = "right";
   for (let v = lo; v <= hi + 1e-9; v += tick) {
     ctx.beginPath(); ctx.moveTo(PAD_L, y(v)); ctx.lineTo(PAD_L + plotW, y(v)); ctx.stroke();
     ctx.fillText(fmt(v, 0), PAD_L - 7, y(v) + 4);
   }
-  ctx.textAlign = "center";
+  ctx.strokeStyle = GREY;
+  ctx.strokeRect(PAD_L, padT, plotW, plotH);
+  ctx.textAlign = "center"; ctx.fillStyle = GREY;
   const step = timeTickStep(dur);
-  for (let t = 0; t <= dur + 1e-9; t += step) ctx.fillText(`${t}s`, x(t), h - 7);
-  ctx.textAlign = "left"; ctx.fillStyle = GREY;
+  for (let t = 0; t <= dur + 1e-9; t += step) ctx.fillText(`${t}s`, x(t), h - 6);
+  ctx.textAlign = "left";
   ctx.fillText(state.pvUnit, 6, padT + 4);
-  // trips: dashed line in span, else labelled edge marker with value + unit
+  // Trips: dashed line only when truly in scale; otherwise an explicit
+  // off-scale arrow annotation in the reserved strip outside the plot.
   ctx.font = "bold 11px Inter, system-ui, sans-serif";
   for (const trip of [state.tripHigh, state.tripLow]) {
-    const text = `TRIP ${fmt(trip, 0)} ${state.pvUnit}`;
     if (trip >= lo && trip <= hi) {
-      ctx.strokeStyle = CRIMSON; ctx.lineWidth = 1.6; ctx.setLineDash([7, 5]);
+      ctx.strokeStyle = CRIMSON; ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
       ctx.beginPath(); ctx.moveTo(PAD_L, y(trip)); ctx.lineTo(PAD_L + plotW, y(trip)); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = CRIMSON;
-      ctx.fillText(text, PAD_L + 6, trip === state.tripHigh ? y(trip) - 5 : y(trip) + 15);
+      ctx.textAlign = "left";
+      haloText(`TRIP ${fmt(trip, 0)} ${state.pvUnit}`, PAD_L + 6,
+        trip === state.tripHigh ? y(trip) - 5 : y(trip) + 15, CRIMSON);
+    } else if (trip > hi) {
+      ctx.textAlign = "left";
+      haloText(`▲ TRIP ${fmt(trip, 0)} ${state.pvUnit} — off-scale above`,
+        PAD_L + 2, padT - 10, CRIMSON);
     } else {
-      const top = trip > hi;
-      const yy = top ? padT : padT + plotH;
-      ctx.fillStyle = CRIMSON;
-      ctx.beginPath();
-      ctx.moveTo(PAD_L + 6, top ? yy + 9 : yy - 9);
-      ctx.lineTo(PAD_L + 18, top ? yy + 9 : yy - 9);
-      ctx.lineTo(PAD_L + 12, top ? yy + 1 : yy - 1);
-      ctx.closePath(); ctx.fill();
-      ctx.fillText(`${text} ${top ? "↑" : "↓"}`, PAD_L + 24, top ? yy + 11 : yy - 3);
+      ctx.textAlign = "left";
+      haloText(`▼ TRIP ${fmt(trip, 0)} ${state.pvUnit} — off-scale below`,
+        PAD_L + 2, padT + plotH + 18, CRIMSON);
     }
   }
   const trace = (
@@ -327,37 +350,63 @@ function drawChart(): void {
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash(dash);
     ctx.beginPath();
-    points.forEach((p, i) => {
-      const px = x(p.t), py = y(p.v);
+    points.forEach((pt, i) => {
+      const px = x(pt.t), py = y(pt.v);
       i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
     });
     ctx.stroke();
     ctx.restore();
   };
-  // ghost benchmarks under the live trace (Unit 4 showdown evidence):
-  // PID = dark-grey dashed, MPC = black dotted — distinct from each other,
-  // from the solid live PV trace, and from the amber MV strip.
+  // Ghost benchmarks (Unit 4): PID grey dashed, MPC black dotted, drawn
+  // genuinely faint. Before start: full benchmark preview. During the
+  // run: revealed only up to elapsed time. After finish: full trace.
+  // End labels sit on the outer side of each trace (upper trace labelled
+  // above, lower below) with a white halo, inset from the right edge —
+  // fixed labelling: PID ends higher (364.7 K) than MPC (363.3 K), so
+  // labelling PID below / MPC above made the labels cross and read swapped.
   if (unit === 4) {
-    for (const ghost of ensureGhosts()) {
+    const revealT = phase === "running" || phase === "paused"
+      ? finite(state.tS) : dur;
+    const drawn = ensureGhosts().map((ghost) => ({
+      ghost,
+      pts: ghost.points.filter((pt) => pt.t <= revealT + 1e-9),
+    })).filter((d) => d.pts.length > 1);
+    for (const { ghost, pts } of drawn) {
       const isPid = ghost.mode === "pid";
       trace(
-        ghost.points.map((p) => ({ t: p.t, v: p.pv })),
-        isPid ? DGREY : INK, isPid ? 2.2 : 2.6, isPid ? [9, 5] : [2, 4], 0.9,
+        pts.map((pt) => ({ t: pt.t, v: pt.pv })),
+        isPid ? DGREY : INK, 2.2, isPid ? [9, 5] : [2, 4],
+        phase === "idle" ? 0.45 : 0.6,
       );
-      const end = ghost.points[ghost.points.length - 1];
-      if (end) {
-        ctx.save();
-        ctx.font = "700 11px Inter, system-ui, sans-serif";
-        ctx.fillStyle = isPid ? DGREY : INK;
-        ctx.textAlign = "right";
-        ctx.fillText(isPid ? "PID ghost" : "MPC ghost", x(end.t) - 4, y(end.pv) + (isPid ? 16 : -8));
-        ctx.restore();
-      }
+    }
+    const ends = drawn.map(({ ghost, pts }) => ({ ghost, end: pts[pts.length - 1] }));
+    const upper = ends.length === 2
+      ? (ends[0].end.pv >= ends[1].end.pv ? ends[0].ghost.mode : ends[1].ghost.mode)
+      : null;
+    ctx.font = "700 11px Inter, system-ui, sans-serif";
+    for (const { ghost, end } of ends) {
+      const isPid = ghost.mode === "pid";
+      const above = ghost.mode === upper;
+      const labelText = phase === "idle"
+        ? (isPid ? "PID benchmark preview" : "MPC benchmark preview")
+        : (isPid ? "PID benchmark" : "MPC benchmark");
+      ctx.textAlign = "right";
+      haloText(labelText,
+        Math.min(x(end.t) - 8, PAD_L + plotW - 10),
+        clamp(y(end.pv) + (above ? -9 : 17), padT + 12, padT + plotH - 4),
+        isPid ? DGREY : INK);
     }
   }
-  // setpoint dashed, drawn after the band so it stays visible through it
-  trace(history.map((p) => ({ t: p.t, v: p.sp })), INK, 1.8, [7, 5], 0.65);
-  trace(history.map((p) => ({ t: p.t, v: p.pv })), INK, 2.6, []);
+  // Setpoint: dark, thick dashed line above the band, labelled at right.
+  const spPts = history.length
+    ? [...history.map((pt) => ({ t: pt.t, v: pt.sp })), { t: dur, v: finite(state.sp) }]
+    : [{ t: 0, v: finite(state.sp) }, { t: dur, v: finite(state.sp) }];
+  trace(spPts, INK, 2.6, [8, 4], 0.9);
+  ctx.font = "800 11px Inter, system-ui, sans-serif";
+  ctx.textAlign = "right";
+  haloText("SP", PAD_L + plotW - 8,
+    clamp(y(state.sp) - 7, padT + 12, padT + plotH - 4), INK);
+  trace(history.map((pt) => ({ t: pt.t, v: pt.pv })), INK, 2.6, []);
   if (history.length) {
     const last = history[history.length - 1];
     ctx.fillStyle = state.tripped ? CRIMSON : state.inSpec ? EMERALD : AMBER;
@@ -370,7 +419,7 @@ function drawMvStrip(): void {
   const setup = setupCanvas("mv-chart");
   if (!setup) return;
   const { ctx, w, h } = setup;
-  const padT = 6, padB = 6;
+  const padT = 8, padB = 18;
   const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
   const dur = Math.max(1, finite(state.durationS, 90));
   const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
@@ -381,18 +430,37 @@ function drawMvStrip(): void {
     ctx.beginPath(); ctx.moveTo(PAD_L, y(v)); ctx.lineTo(PAD_L + plotW, y(v)); ctx.stroke();
     ctx.fillText(String(v), PAD_L - 7, y(v) + 3);
   }
-  const line = (pick: (p: Point) => number, colour: string, width: number): void => {
+  ctx.strokeStyle = GREY;
+  ctx.strokeRect(PAD_L, padT, plotW, plotH);
+  // Shared time axis: seconds labelled at both ends, aligned with trend.
+  ctx.fillStyle = GREY; ctx.textAlign = "left";
+  ctx.fillText("0s", PAD_L, h - 4);
+  ctx.textAlign = "right";
+  ctx.fillText(`${fmt(dur, 0)}s`, PAD_L + plotW, h - 4);
+  const line = (pick: (pt: Point) => number, colour: string, width: number, dy = 0): void => {
     if (history.length < 2) return;
     ctx.strokeStyle = colour; ctx.lineWidth = width;
     ctx.beginPath();
-    history.forEach((p, i) => {
-      const px = x(p.t), py = y(pick(p));
+    history.forEach((pt, i) => {
+      const px = x(pt.t), py = y(pick(pt)) + dy;
       i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
     });
     ctx.stroke();
   };
-  line((p) => p.stem, AMBER, 3);
-  line((p) => p.demand, CRIMSON, 1.8);
+  // Actual drawn wide underneath, demand thinner on top and nudged up so
+  // both stay visible even when they coincide.
+  line((pt) => pt.stem, AMBER, 4.5);
+  line((pt) => pt.demand, CRIMSON, 2.4, -2);
+  if (history.length) {
+    const last = history[history.length - 1];
+    for (const [v, colour, dy] of [
+      [last.stem, AMBER, 0], [last.demand, CRIMSON, -2],
+    ] as const) {
+      ctx.fillStyle = colour;
+      ctx.beginPath(); ctx.arc(x(last.t), y(v) + dy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 1.8; ctx.stroke();
+    }
+  }
 }
 
 /* ---------------- Shell state / rendering ---------------- */
@@ -410,9 +478,9 @@ function render(): void {
   $("pv-label").textContent = info.pvLabel;
   $("control-label").textContent = info.controlLabel;
   $("mimic-caption").textContent = CAPTIONS[unit];
-  ($("mpc-disclosure") as HTMLElement).hidden = unit !== 4;
-  ($("mode-row") as HTMLElement).hidden = unit !== 4;
-  ($("ghost-row") as HTMLElement).hidden = unit !== 4;
+  $("mpc-disclosure").style.visibility = unit === 4 ? "visible" : "hidden";
+  $("mode-row").style.visibility = unit === 4 ? "visible" : "hidden";
+  $("ghost-row").style.visibility = unit === 4 ? "visible" : "hidden";
   ($("legend-pid") as HTMLElement).hidden = unit !== 4;
   ($("legend-mpc") as HTMLElement).hidden = unit !== 4;
 
@@ -430,11 +498,11 @@ function render(): void {
   if (unit === 4) {
     const [pid, mpc] = ensureGhosts();
     $("ghost-manual").textContent =
-      `Manual (you, live): ${fmt(Math.round(finite(state.score)), 0)} pts`;
+      `You so far: ${fmt(Math.round(finite(state.score)), 0)} pts`;
     $("ghost-pid").textContent =
-      `PID benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`;
+      `PID final benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`;
     $("ghost-mpc").textContent =
-      `MPC benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`;
+      `MPC final benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`;
   }
 
   const pill = $("safety-pill");
@@ -477,8 +545,8 @@ function render(): void {
   $("demand-value").textContent = fmt(auto ? state.demandPct : demand, 1, "%");
   $("stem-value").textContent = fmt(state.stemPct, 1, "%");
   $("mode-note").textContent = auto
-    ? `${mode.toUpperCase()} controls this run; you watch and compare against the ghost traces.`
-    : "You control this run. PID and MPC ghost benchmarks are already on the chart.";
+    ? `${mode.toUpperCase()} controls this run; switching mode resets it. Benchmarks reveal as time passes.`
+    : "You control this run; switching mode resets it. Benchmarks reveal as time passes.";
 
   setGate("btn-start", phase === "idle" || phase === "paused");
   setGate("btn-pause", phase === "running" || phase === "paused");
@@ -492,6 +560,16 @@ function render(): void {
     : auto ? `${mode.toUpperCase()} will drive the valve. Press Start and watch.`
     : unit === 2 ? "You drive the heater. Correct, then wait out the dead time."
     : "You drive the valve. The stem lags your demand — anticipate.";
+
+  const pseudo = $("pseudonym") as HTMLInputElement;
+  const pseudoLocked = phase === "running" || phase === "paused";
+  pseudo.readOnly = pseudoLocked;
+  pseudo.setAttribute("aria-disabled", String(pseudoLocked));
+  $("pseudonym-state").textContent = pseudoLocked
+    ? "locked during run"
+    : pseudo.value.trim()
+      ? "scores recorded locally under this name"
+      : "optional · scores stay local";
 
   document.querySelectorAll("#unit-switcher button").forEach((b, i) =>
     b.setAttribute("aria-pressed", String(i + 1 === unit)));
@@ -563,7 +641,14 @@ function buildSwitchers(): void {
     b.textContent = label;
     b.dataset.mode = value;
     b.setAttribute("aria-pressed", String(value === mode));
-    b.addEventListener("click", () => { mode = value; resetRun(); });
+    b.addEventListener("click", () => {
+      if (mode === value) {
+        $("gate-hint").textContent = `${label} already selected — switching mode resets the run.`;
+        return;
+      }
+      mode = value; resetRun();
+      $("gate-hint").textContent = `Switched to ${label} — run reset. Press Start run.`;
+    });
     modes.appendChild(b);
   });
 }
@@ -595,8 +680,9 @@ function wire(): void {
   pseudo.addEventListener("change", () => {
     sync.join(pseudo.value);
     $("gate-hint").textContent = pseudo.value.trim()
-      ? `Pseudonym “${pseudo.value.trim().slice(0, 24)}” saved on this device only.`
-      : "No pseudonym set — scores stay anonymous on this device.";
+      ? `Scores recorded locally under “${pseudo.value.trim().slice(0, 24)}” (this device only).`
+      : "No pseudonym set — scores stay anonymous and local on this device.";
+    render();
   });
   window.addEventListener("resize", render);
 }

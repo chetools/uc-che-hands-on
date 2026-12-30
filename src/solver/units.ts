@@ -204,7 +204,7 @@ export const UNIT_INFO: Record<
     briefing:
       "Two delays stack: the heater's actual power lags your slider (actuator lag, ~1.65 s mean), " +
       "then the heat takes 6.5 s to travel down the pipe before the sensor sees it. Correct, then wait — " +
-      "chasing the temperature will make it oscillate. Trips: above 95 °C or below 20 °C ends the run.",
+      "chasing the temperature will make it oscillate. Setpoint and inlet disturbances will move — holding still will not hold the band. Trips: above 95 °C or below 20 °C ends the run.",
   },
   3: {
     title: "Unit 3 — The Runaway Reactor",
@@ -222,8 +222,8 @@ export const UNIT_INFO: Record<
     pvLabel: "Reactor temperature",
     controlLabel: "Coolant valve",
     briefing:
-      "Same reactor, same seeded disturbances for all three — the faint ghost traces are the PID and MPC " +
-      "benchmark runs on this seed. More coolant makes the temperature fall. PID reacts to error; " +
+      "Same reactor, same seeded disturbances for all three — faint PID/MPC benchmark previews are shown before you start; during the run they reveal only up to the elapsed time. " +
+      "More coolant makes the temperature fall. PID reacts to error; " +
       "MPC also knows the reactor model and previews the coming feed disturbances — that advantage is the point.",
   },
 };

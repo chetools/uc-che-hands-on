@@ -295,3 +295,22 @@ body {
 .ghost-chip.pid { border-color: var(--grey-700); border-style: dashed; }
 .ghost-chip.mpc { border-color: var(--black); border-style: dotted; }
 #chart-legend [hidden] { display: none; }
+
+/* ---------- M1 fix pass 3: fixed geometry, reserved rows ---------- */
+.pseudonym-text { display: flex; flex-direction: column; line-height: 1.15; }
+#pseudonym-state { font-size: 9.5px; color: var(--grey-500); white-space: nowrap; }
+.pseudonym input[aria-disabled="true"] { background: var(--grey-100); color: var(--grey-500); cursor: not-allowed; }
+.trip-marker { color: var(--crimson); font-style: normal; font-weight: 800; margin-right: 6px; letter-spacing: 1px; }
+.disclosure-detail { color: var(--grey-700); }
+@media (min-width: 1025px) {
+  /* Identical plot geometry on every unit, Unit 4 included: disclosure,
+     ghost chips and mode selector occupy reserved space, never plot space. */
+  #briefing { min-height: 38px; flex: none; }
+  #mpc-disclosure { min-height: 48px; flex: none; }
+  #chart { flex: none; height: 148px; min-height: 148px; }
+  #mv-chart { height: 58px; }
+  #ghost-row { min-height: 24px; }
+  #deck { height: 122px; flex: none; }
+  #mode-row { width: 216px; }
+  #mode-row .deck-label { white-space: normal; line-height: 1.3; }
+}

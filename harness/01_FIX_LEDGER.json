@@ -217,6 +217,182 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-016"
+    },
+    {
+      "id": "UC-017",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Off-scale trip markers sat on unrelated gridlines",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-018",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Setpoint dashed line invisible inside band",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-019",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "MV demand-vs-actual strip compressed/illegible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-020",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U1 100% TRIP overlaps stem readout",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-021",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U2 pipe captions crossed by pipe/sensor leader",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-022",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 sensor not at outlet while PV is outlet temperature",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-023",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U4 ghost labels squeezed/struck through at right edge",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-024",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 ghost labels read as swapped vs scores",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-025",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Full ghost future visible during run contradicts disclosure",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-026",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Live partial score compared with final benchmark totals",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-027",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "PID tuning / MPC horizon-constraints undisclosed",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-028",
+      "surface_id": "operator_controls",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "Mode selector switch semantics unstated",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-029",
+      "surface_id": "trend_chart",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U2 no disturbance/upset identified, do-nothing looks optimal",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-030",
+      "surface_id": "lobby_join",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "Pseudonym joined/recording state unclear",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-031",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U4 selector compresses slider vs U3",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
+    },
+    {
+      "id": "UC-032",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U4 disclosure/chips compress chart vs U3",
+      "touches": 2,
+      "confirmed": true,
+      "status": "fixed",
+      "regression_id": null
     }
   ]
 }

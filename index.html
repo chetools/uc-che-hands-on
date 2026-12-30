@@ -17,9 +17,10 @@
       </div>
     </div>
     <label class="pseudonym" data-surface="lobby_join">
-      <span>Pseudonym (optional)</span>
+      <span class="pseudonym-text"><span>Pseudonym (optional)</span>
+      <span id="pseudonym-state">scores stay local</span></span>
       <input id="pseudonym" type="text" maxlength="24" autocomplete="off"
-             placeholder="e.g. Bearcat-7" aria-label="Your pseudonym (stays on this device)">
+             placeholder="Bearcat-7" aria-label="Your pseudonym (optional, stays on this device)">
     </label>
     <nav id="unit-switcher" data-surface="competition_hud" aria-label="Choose unit"></nav>
     <div class="hud-stats" data-surface="competition_hud">
@@ -49,10 +50,13 @@
         </div>
       </div>
       <p id="briefing"></p>
-      <p id="mpc-disclosure" hidden>
+      <p id="mpc-disclosure">
         <strong>Fair-play disclosure:</strong> the MPC knows the reactor model and sees
         disturbances coming before they hit. You and the PID do not — you only see the
-        temperature as it moves. That information gap is the lesson of this unit.
+        temperature as it moves. That information gap is the lesson of this unit.<br>
+        <span class="disclosure-detail">PID: reverse-acting, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
+        MPC: 30 s horizon, re-optimised every 1 s, demand constrained 0–100%, minimises temperature error + move suppression
+        with a safety barrier inside the 338/382 K trips.</span>
       </p>
       <div id="banner" role="alert" aria-live="polite"></div>
       <canvas id="chart" aria-label="Strip chart of process value against setpoint, target band, and trip lines"></canvas>
@@ -62,17 +66,17 @@
         <span class="mv-legend"><i class="swatch stem-line"></i>actual</span>
       </div>
       <canvas id="mv-chart" aria-label="Manipulated variable history: demand against actual stem or power, same time axis as the trend"></canvas>
-      <div id="ghost-row" hidden>
-        <span class="ghost-chip manual" id="ghost-manual">Manual (you, live): 0 pts</span>
-        <span class="ghost-chip pid" id="ghost-pid">PID benchmark: — pts</span>
-        <span class="ghost-chip mpc" id="ghost-mpc">MPC benchmark: — pts</span>
-        <span class="ghost-note">Same seed, precomputed.</span>
+      <div id="ghost-row">
+        <span class="ghost-chip manual" id="ghost-manual">You so far: 0 pts</span>
+        <span class="ghost-chip pid" id="ghost-pid">PID final benchmark: — pts</span>
+        <span class="ghost-chip mpc" id="ghost-mpc">MPC final benchmark: — pts</span>
+        <span class="ghost-note">Same seed · previews reveal with elapsed time.</span>
       </div>
       <div id="chart-legend">
         <span><i class="swatch pv"></i>Process value</span>
         <span><i class="swatch sp"></i>Setpoint</span>
         <span><i class="swatch band"></i>Target band (scores)</span>
-        <span><i class="swatch trip"></i>Hard trip — run ends</span>
+        <span><i class="trip-marker" aria-hidden="true">▲▼</i>Hard trip (off-scale) — run ends</span>
         <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>
         <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost</span>
         <span id="message" class="message"></span>
@@ -81,8 +85,8 @@
   </main>
 
   <footer id="deck" class="panel" data-surface="operator_controls">
-    <div id="mode-row" hidden>
-      <span class="deck-label">Choose who controls this run</span>
+    <div id="mode-row">
+      <span class="deck-label">Choose who controls this run — switching resets the run</span>
       <div id="mode-switcher" role="group" aria-label="Choose who controls this run: Manual, PID, or MPC"></div>
       <span id="mode-note"></span>
     </div>
