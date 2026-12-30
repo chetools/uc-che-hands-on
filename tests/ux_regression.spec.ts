@@ -792,3 +792,11 @@ test("REG-UC-131 drawer top measured from banner bottom + 4px", () => {
   const harness = read("harness/role1_capture.py");
   assert.match(harness, /drawer\["top"\] >= banner\["bottom"\] \+ 4/);
 });
+test("REG-UC-132 run-control rows fit 308px column, no viewport overflow", () => {
+  assert.match(uiAll, /#deck > \* \{ min-width: 0; \}/);
+  assert.match(uiAll, /#run-controls button \{ min-width: 0; overflow-wrap: anywhere; \}/);
+  assert.match(uiAll, /\.toggle-row button \{\n    white-space: normal; line-height: 1\.15;/);
+  assert.match(uiAll, /#gate-hint \{ overflow-wrap: anywhere; \}/);
+  assert.match(uiAll, /#run-controls \{ flex: 0 0 308px; min-width: 0; \}/);
+  assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+});

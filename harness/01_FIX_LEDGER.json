@@ -1482,6 +1482,17 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-131"
+    },
+    {
+      "id": "UC-132",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Viewport scrollWidth 1355 idle / 1437 running at 1280: toggle-row nowrap min-content (~413/495px) overflows fixed 308px run-controls column; buttons shrink/wrap inside column, deck height reclaimed, chart pin kept",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-132"
     }
   ]
 }

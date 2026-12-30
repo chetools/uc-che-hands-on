@@ -712,3 +712,30 @@ html, body { max-width: 100%; }
   #gate-hint { min-height: 29px; line-height: 1.25; }
   .slider-head { min-height: 22px; }
 }
+
+/* ---------- M2 r3 overflow: run-control rows fit their 308px column ----------
+   Measured scrollWidth 1355 idle / 1437 running at 1280 viewport with
+   bbox 18/18 and no panel offenders: the toggle row's min-content
+   (nowrap buttons, min-width:auto) is ~413px idle and ~495px once the
+   speed label gains "(practice)", overflowing the fixed 308px
+   run-controls column rightward past the viewport. Buttons may now
+   shrink below min-content and wrap their labels inside the column;
+   deck height for the wrapped second line is reclaimed from button
+   padding, deck padding and slider-wrap height so the chart keeps
+   its >=200px pin and the legend stays inside the trend card. */
+@media (min-width: 1025px) {
+  #deck > * { min-width: 0; }
+  #slider-block { min-width: 0; }
+  .slider-head, .demand-stem { min-width: 0; }
+  #run-controls .btn-row, #run-controls .toggle-row { min-width: 0; }
+  #run-controls button { min-width: 0; overflow-wrap: anywhere; }
+  .toggle-row button {
+    white-space: normal; line-height: 1.15;
+    font-size: 11px; padding: 5px 4px;
+  }
+  #gate-hint { overflow-wrap: anywhere; }
+  /* Height reclaim for the wrapped toggle labels (~+11px). */
+  #run-controls .btn-row button { padding-top: 8px; padding-bottom: 8px; }
+  #deck { padding-top: 5px; padding-bottom: 4px; }
+  #slider-wrap, #demand { height: 34px; }
+}
