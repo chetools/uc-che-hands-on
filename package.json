@@ -1,0 +1,10 @@
+{
+  "description": "UC CHE Hands-On \u2014 4-unit process-control competition (Branch A: UI + executable physics). Student feel first; teacher/sync later.",
+  "name": "uc-che-hands-on",
+  "private": true,
+  "scripts": {
+    "check:clean-room": "node scripts/check-clean-room.mjs",
+    "test": "node --test \"tests/*.test.ts\""
+  },
+  "type": "module"
+}

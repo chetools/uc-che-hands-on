@@ -1,0 +1,25 @@
+# STEP 0 PLAN — UC CHE Hands-On (prepared 2026-12-30, awaiting Carlos's calls)
+
+## What the North Star already settles well
+- Invariants are test-mapped (INV-01..05 each name their check). Keep that; add only cheap deterministic checkers where prose would otherwise carry the load: clean-room grep, palette/no-logo token check, seeded-disturbance reproducibility, dt-clamp/pause test. Weighing: these failures are silent, recur across 4 units, and are trivially checkable — checker wins over prose every time here. Feel, difficulty, and copy stay judgment (playtest + blind auditors), because no checker can judge them.
+- Shared shell + one token file from day one (guardrail 3) — retrofitting continuity across 4 units is the expensive path.
+- Hard trips + time-in-spec (LOCK-001) gives a scoring spine that works across all 4 units.
+
+## Gaps that will bite if built against as-is
+1. **Sync is the whole architecture.** "Live Teacher Panel + synchronized disturbances + leaderboard" across student devices needs a backend (join code, roster, broadcast, score intake, late-join/reconnect, clock sync). If Branch A is UI+physics only, the honest Branch A deliverable is a single-browser build with a simulated class + teacher panel driving local state, behind a sync interface a real backend can later implement. Building UI first and bolting sync on after is how disturbance timing and leaderboard fairness break. **Recommendation: freeze a sync contract in Step 0 either way; build Branch A against a local/simulated transport unless Carlos says real multi-device now.**
+2. **Unit 4 needs a named plant.** Manual vs PID vs MPC is only a fair, legible showdown on a plant students already suffered on, with identical seeded disturbances, initial conditions, actuator limits, and trip limits for all three. **Recommendation: Unit 3 CSTR, same seed; disclose what the MPC knows (model + preview) vs what PID/human get — that asymmetry is the lesson, stated plainly on screen.**
+3. **S-curve is two different things.** (a) Static mapping: slider position -> valve % through a smooth S (fine control mid-range, full authority at endpoints). (b) Temporal: valve stem follows demand with smooth lag. INV-03/LOCK-005 read like (a) ("response curve", "tactile feel"); Unit 1 also says "valve lag", which is (b). **Recommendation: compose both, separately tested — static S mapping in the control, first-order/lagged stem dynamics in the solver — and say so in the design basis so Role 6 doesn't flag one as the other.**
+4. **No physics parameters yet.** INV-02's <=0.5% benchmarks need frozen numbers: tank area/flows/trip levels, delay-loop gain/time constant/dead time in 5-8 s, CSTR kinetics (k0, Ea), heats, coolant authority, runaway threshold, run durations, disturbance schedules, in-spec bands, trip penalties. Step 0 drafts these with analytical benchmarks derived first, then difficulty calibrated by simulation (manual success rates: Unit 1 winnable, Unit 2 oscillation-prone, Unit 3 humanly near-impossible but not instantly dead, Unit 4 PID good / MPC visibly better under constraints).
+5. **Scoring fairness details:** time-in-spec rate vs raw points across different run lengths, trip = zero vs partial credit retained, re-runs (practice vs scored, supersede vs best-of), late joiners, leaderboard normalisation across units.
+6. **Classroom facts:** device mix (laptops/phones/projector resolution), class size, Firefox vs Chrome, names vs pseudonyms/join codes (default: pseudonyms, no student PII stored).
+7. **Palette vs legibility:** #E00122/#000000/#FFFFFF only leaves trend lines, in-spec bands, and alarms fighting for the same crimson. Needs a small, deliberate functional accent set (e.g. in-spec green, warning amber) declared as functional, not branding — or a strict three-colour design proven legible in renders. Carlos's call; auditors will flag either way if undeclared.
+8. **Harness provenance:** Roles 1a/1b/2/6 and 2-touch hysteresis imply a Tier 3 harness protocol. If a brief/repo already defines it, Step 0 follows it exactly; if not, Step 0 writes it before any auditor spawns (blindness is structural: locks withheld from Role 2).
+
+## Proposed Step 0 (one milestone, then checkpoint)
+1. Design basis v0: per-unit physics parameters + analytical benchmarks + disturbance/scoring/trip tables, difficulty targets stated as simulated manual success rates.
+2. Contracts frozen: pure-solver API (SI in/out), sync interface (local/simulated transport first unless directed otherwise), shared-shell tokens, surface_id taxonomy wired into defect ledger.
+3. Skeleton only: lobby + shared chrome + one unit shell rendering live solver output, `data-calc-status="ready"` capture gate, Role 1a capture + Role 1b stress probes (mid-drag disturbance, rapid drag sweep, tab pause/resume) green on the skeleton.
+4. Deterministic checkers above in CI from the first commit.
+5. Checkpoint to Carlos: design basis + skeleton renders + the 5 decisions in WORKFLOW.md, before Units 1-4 build out in parallel waves.
+
+Then: Unit 1 vertical slice -> blind audit round -> Units 2/3 parallel -> Unit 4 -> Cross-Unit Continuity Audit -> exit gate.
