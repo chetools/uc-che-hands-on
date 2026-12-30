@@ -363,8 +363,8 @@ test("REG-UC-054 U1 rate labels in reserved rows", () => {
   assert.match(uiAll, /id="m-outflow-rate" x="306" y="362"/);
 });
 test("REG-UC-055 CSTR mimic relayout cells", () => {
-  assert.match(uiAll, /id="m-imbalance" x="170" y="362"/);
-  assert.match(uiAll, /id="m-heat-gen" x="100" y="308"/);
+  assert.match(uiAll, /id="m-imbalance" x="164" y="368"/);
+  assert.match(uiAll, /id="m-heat-gen" x="124" y="308"/);
   assert.match(uiAll, /More coolant → temperature falls", "middle", INK, 12\.5, 700/);
 });
 test("REG-UC-056 scorecard below banner, PV clipping indicator", () => {
@@ -442,4 +442,113 @@ test("REG-UC-069 keyboard hint terminology per unit", () => {
 test("REG-UC-070 selector You drive / PID drives / MPC drives", () => {
   assert.match(uiAll, /\["manual", "You drive"\], \["pid", "PID drives"\], \["mpc", "MPC drives"\]/);
   assert.match(uiAll, /drives — slider locked\. Switching driver resets the run\./);
+});
+
+/* ---------- M2 iteration-2 dual-persona ratchet (UC-071..089) ---------- */
+const harnessSrc = readSrc(new URL("../harness/role1_capture.py", import.meta.url), "utf8");
+test("REG-UC-071 viewport-fit assertion every capture state", () => {
+  assert.match(harnessSrc, /def viewport_fit\(page, label: str\)/);
+  assert.match(harnessSrc, /doc\.scrollWidth <= iw \+ tol/);
+  assert.match(harnessSrc, /check_viewport_fit\(page, label, failures\)/);
+  assert.match(harnessSrc, /fit = check_viewport_fit\(page, name, failures\)/);
+  assert.match(uiAll, /#app \{ width: 100%; \}/);
+});
+test("REG-UC-072 scorecard inside viewport, rows wrap", () => {
+  assert.match(uiAll, /width: min\(292px, calc\(100% - 28px\)\)/);
+  assert.match(uiAll, /#scorecard-rows dt, #scorecard-rows dd/);
+  assert.match(uiAll, /overflow-wrap: anywhere; white-space: normal/);
+});
+test("REG-UC-073 reactor labels clear, CA pill inside vessel", () => {
+  assert.match(uiAll, /label\(14, 254, "COOLANT"\)/);
+  assert.match(uiAll, /rotate\(-90 268 238\)">JACKET OUT/);
+  assert.match(uiAll, /<rect x="124" y="142" width="80" height="74"/);
+  assert.match(uiAll, /id="m-conv-label"/);
+});
+test("REG-UC-074 drawer 46% scrollable, disclosure top", () => {
+  assert.match(uiAll, /width: 46%; max-width: 46%/);
+  assert.match(uiAll, /max-height: calc\(100% - 92px\); overflow-y: auto/);
+  assert.ok(uiAll.indexOf('id="mpc-disclosure"') < uiAll.indexOf('id="drawer-text"'),
+    "fair-play disclosure must precede drawer text");
+});
+test("REG-UC-075 future band outline + SP step values", () => {
+  assert.match(uiAll, /Future scoring band: faint OUTLINE only/);
+  assert.match(uiAll, /haloText\(`SP \$\{fmt\(step\.value, 0\)\}`/);
+  assert.match(uiAll, /Band: solid elapsed · outline future/);
+});
+test("REG-UC-076 attainable par on surface, max in drawer", () => {
+  assert.match(uiAll, /const PAR_PTS: Record<UnitId, number> = \{ 1: 497, 2: 621, 3: 877, 4: 877 \}/);
+  assert.match(uiAll, /10 pts\/s in band · par ~\$\{PAR_PTS\[unit\]\} pts/);
+  assert.match(uiAll, /Theoretical max \$\{maxPts\} pts/);
+  assert.doesNotMatch(uiAll, /10 pts\/s in band · max/);
+});
+test("REG-UC-077 PV off-scale hatched edge line", () => {
+  assert.match(uiAll, /hatched\s*\n?\s*\/\/ crimson edge line/);
+  assert.match(uiAll, /ctx\.setLineDash\(offScale \? \[3, 3\] : \[\]\)/);
+});
+test("REG-UC-078 tank fill colour by state", () => {
+  assert.match(uiAll, /level\.setAttribute\("fill", state\.tripped \? CRIMSON : state\.inSpec \? EMERALD : AMBER\)/);
+});
+test("REG-UC-079 mission setpoint-step wording U3/U4", () => {
+  assert.equal((uiAll.match(/hold the band as setpoint steps 360 to 364 K/g) || []).length, 2);
+});
+test("REG-UC-080 U4 unlock/who-sees-what/predicted-path rules", () => {
+  assert.match(uiAll, /PID-drive = demo, no unlock/);
+  assert.match(uiAll, /mode === "manual"\) stage2Unlocked = true/);
+  assert.doesNotMatch(uiAll, /mode !== "mpc"\) stage2Unlocked/);
+  assert.match(uiAll, /predicted path is shown only while the MPC drives/);
+  assert.match(uiAll, /The PID sees temperature error only/);
+  assert.match(uiAll, /unit === 4 && mode === "mpc" && state\.predictedTrajectory/);
+});
+test("REG-UC-081 drawer PID/MPC reproducibility", () => {
+  assert.match(uiAll, /first-order filter τf = 1\.0 s/);
+  assert.match(uiAll, /integral clamp \|integral\| ≤ 100\/\|Ki\|/);
+  assert.match(uiAll, /initial integral 0, bias 50 %/);
+  assert.match(uiAll, /6 move blocks of 5 s/);
+  assert.match(uiAll, /no terminal cost/);
+  assert.match(uiAll, /perfect measurement \(exact CA, T, actuator state\), exact model/);
+  assert.match(uiAll, /zero compute delay/);
+  assert.match(uiAll, /analyzer measuring feed concentration upstream with transport time ≥ the 30 s horizon/);
+  assert.match(uiAll, /500·\(barrier excess beyond trip∓4 K\)²/);
+});
+test("REG-UC-082 practice/speed/seed explainer", () => {
+  assert.match(uiAll, /scored attempt is 1x speed, no pause, first attempt on the seed/);
+  assert.match(uiAll, /Benchmark seed = same disturbances for every driver/);
+  assert.match(uiAll, /fresh seed = new disturbances each reset/);
+});
+test("REG-UC-083 arrow hint ±1%, no stray 50%", () => {
+  assert.match(uiAll, /arrow keys nudge demand ±1%/);
+  assert.match(uiAll, /arrow keys nudge power ±1%/);
+  assert.doesNotMatch(uiAll, /arrow keys nudge (demand|power) · 50%/);
+});
+test("REG-UC-084 drawer ODEs, beta scaling, REM split", () => {
+  assert.match(uiAll, /dCA\/dt = \(CAf·f − CA\)\/τr − k\(T\)·CA/);
+  assert.match(uiAll, /β = 0\.031349 \/s scaled linearly by stem\/100/);
+  assert.match(uiAll, /REM = jacket cooling \+ feed sensible heat/);
+  assert.match(uiAll, /id="m-heat-rem-jacket"/);
+  assert.match(uiAll, /id="m-heat-rem-sensible"/);
+  assert.match(uiAll, /coolantHeatRemKPerS/);
+});
+test("REG-UC-085 drawer U1/U2 quantities + live disturbance magnitude", () => {
+  assert.match(uiAll, /inflow gain 0\.030 %\/s per stem-%/);
+  assert.match(uiAll, /Outflow is level-independent/);
+  assert.match(uiAll, /heater gain 90 °C at full power/);
+  assert.match(uiAll, /disturbanceMagnitude: number \| null/);
+  assert.match(uiAll, /id="m-disturbance-mag"/);
+  assert.match(uiAll, /conversion is vs the actual disturbed feed/i);
+});
+test("REG-UC-086 score floor everywhere", () => {
+  assert.match(uiAll, /Math\.floor\(finite\(state\.score\)\)/);
+  assert.match(uiAll, /return Math\.floor\(inBandS \* 10\)/);
+  assert.doesNotMatch(uiAll, /Math\.round\(finite\(state\.score\)\)/);
+});
+test("REG-UC-087 pill IN SPEC only, no SAFE", () => {
+  assert.match(uiAll, /pill\.textContent = "IN SPEC"/);
+  assert.doesNotMatch(uiAll, /SAFE · IN SPEC/);
+});
+test("REG-UC-088 legend wraps, never truncated", () => {
+  assert.match(uiAll, /#chart-legend \{\s*\n\s*flex-wrap: wrap; overflow: visible; white-space: normal;/);
+});
+test("REG-UC-089 trip label white on red fill", () => {
+  assert.match(uiAll, /id="m-trip-high-label"/);
+  assert.match(uiAll, /tripLabel\.setAttribute\("fill", pv > 86 \? WHITE : CRIMSON\)/);
 });

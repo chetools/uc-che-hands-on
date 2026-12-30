@@ -75,6 +75,12 @@ export interface UnitState {
   /** True while the seeded disturbance deviates from its nominal value. */
   disturbanceActive: boolean;
   /**
+   * Live disturbance magnitude: deviation from nominal in native units
+   * (U1 outflow delta %/s, U2 inlet delta degC, U3/U4 feed-factor delta).
+   * Additive M2 field; 0 when undisturbed.
+   */
+  disturbanceMagnitude: number | null;
+  /**
    * U4 MPC mode only: optimised 30 s prediction, {tS offset from now, pv K},
    * refreshed each MPC step. Null in manual/PID modes and other units.
    */
@@ -477,6 +483,7 @@ export function createUnit(unit: UnitId, seed = 1, mode = "manual"): UnitState {
     heatRemKPerS: null,
     coolantHeatRemKPerS: null,
     disturbanceActive: false,
+    disturbanceMagnitude: 0,
     predictedTrajectory: null,
     valveTravelPct: 0,
     closestTripMargin: Math.min(pv - tripLow, tripHigh - pv),
@@ -497,7 +504,8 @@ function nominalDisturbance(unit: UnitId): number {
 function refreshTelemetry(state: UnitState): void {
   const s = state._s;
   const disturbance = scheduleAt(s.schedule, state.tS);
-  state.disturbanceActive = Math.abs(disturbance - nominalDisturbance(state.unit)) > 1e-12;
+  state.disturbanceMagnitude = disturbance - nominalDisturbance(state.unit);
+  state.disturbanceActive = Math.abs(state.disturbanceMagnitude) > 1e-12;
 
   if (state.unit === 1) {
     state.inflowRatePctPerS = DESIGN.unit1.inflowMaxPctPerS * (state.stemPct / 100);

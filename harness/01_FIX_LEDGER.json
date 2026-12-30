@@ -811,6 +811,215 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-070"
+    },
+    {
+      "id": "UC-071",
+      "surface_id": "global_chrome",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Shell wider than 1280 / anchor shifts (viewport-fit proof)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-071"
+    },
+    {
+      "id": "UC-072",
+      "surface_id": "competition_hud",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Scorecard truncated / Reset reachability",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-072"
+    },
+    {
+      "id": "UC-073",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Reactor labels struck: COOLANT/stem/GEN/JACKET OUT/CA pill",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-073"
+    },
+    {
+      "id": "UC-074",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Drawer too wide, equations clipped, disclosure not top",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-074"
+    },
+    {
+      "id": "UC-075",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Future scoring band outline + SP step values missing",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-075"
+    },
+    {
+      "id": "UC-076",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Unattainable max shown instead of attainable par",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-076"
+    },
+    {
+      "id": "UC-077",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "PV off-scale flat clamp looks steady",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-077"
+    },
+    {
+      "id": "UC-078",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Tank fill colour not by state",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-078"
+    },
+    {
+      "id": "UC-079",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Mission U3/U4 setpoint-step wording",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-079"
+    },
+    {
+      "id": "UC-080",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 win/unlock + who-sees-what rules inconsistent",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-080"
+    },
+    {
+      "id": "UC-081",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Drawer PID/MPC reproducibility detail missing",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-081"
+    },
+    {
+      "id": "UC-082",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Practice/speed/seed rules unexplained",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-082"
+    },
+    {
+      "id": "UC-083",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Arrow hint stray 50%",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-083"
+    },
+    {
+      "id": "UC-084",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Drawer ODEs + REM split jacket vs sensible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-084"
+    },
+    {
+      "id": "UC-085",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Drawer U1/U2 quantities + live disturbance magnitude",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-085"
+    },
+    {
+      "id": "UC-086",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Score rounding can exceed rate x elapsed",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-086"
+    },
+    {
+      "id": "UC-087",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Pill SAFE conflates safety with in-spec",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-087"
+    },
+    {
+      "id": "UC-088",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Legend explainer truncated",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-088"
+    },
+    {
+      "id": "UC-089",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Trip label illegible on red fill",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-089"
     }
   ]
 }

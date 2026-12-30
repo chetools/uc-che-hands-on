@@ -26,7 +26,7 @@
     <div class="hud-stats" data-surface="competition_hud">
       <div class="hud-stat"><span class="hud-label">Time</span><span id="hud-timer" class="hud-value">0.0 s</span></div>
       <div class="hud-stat"><span class="hud-label">Time-in-spec score</span><span id="hud-score" class="hud-value">0</span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
-      <div id="safety-pill" class="safety-pill ok" role="status">SAFE</div>
+      <div id="safety-pill" class="safety-pill ok" role="status">READY</div>
     </div>
   </header>
 
@@ -55,19 +55,19 @@
         <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood ▸</button>
       </div>
       <div id="drawer" hidden>
-        <p id="drawer-text"></p>
         <p id="mpc-disclosure">
-          <strong>Fair-play disclosure:</strong> the MPC has an upstream feed-concentration
-          analyzer plus the nonlinear reactor model, so it sees feed disturbances coming
-          before they hit. You and the PID do not — you only see the temperature as it
-          moves. That information gap is the lesson of this unit.<br>
-          <span class="disclosure-detail">PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt with e = T − SP (coolant demand rises as temperature rises),
-          Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), derivative on measurement (filtered, no setpoint kick),
-          anti-windup by conditional integration + integral clamp, 0.25 s sample; tuned for tracking.
-          MPC: 30 s horizon (0.5 s steps, 6 move blocks), re-optimised every 1 s over the nonlinear CSTR + actuator lag/slew model,
-          demand constrained 0–100%, safety barrier inside the 338/382 K trips, cost = temperature error + move penalty 0.002·Δmove².
-          Preview extent: the feed analyzer previews the seeded feed-concentration disturbances and the SP schedule over the full horizon.</span>
+          <strong>Fair-play disclosure — who sees what:</strong> you (human) see reactor
+          temperature, CA, GEN/REM heat bars, the disturbance flag + live magnitude, and the
+          known SP schedule. The PID sees temperature error only (no CA, no disturbance preview).
+          The MPC sees the exact reactor model + current CA/temperature/actuator state and, via an
+          upstream feed-concentration analyzer, previews feed disturbances over its full 30 s
+          horizon before they hit. That information gap is the lesson of this unit.<br>
+          <span class="disclosure-detail">Rules: finish a Stage 1 run <em>you drive</em> to unlock
+          Stage 2 vs MPC. A PID-drive run is a demonstration and does not unlock Stage 2.
+          The MPC predicted path is shown only while the MPC drives — never during your run.
+          PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt with e = T − SP (coolant demand rises as temperature rises), Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s). MPC: 30 s horizon, re-optimised every 1 s, demand 0–100%, move penalty 0.002·Δmove². Preview extent: the feed analyzer previews feed disturbances over the full 30 s horizon. Full reproducibility detail in the drawer text below.</span>
         </p>
+        <p id="drawer-text"></p>
       </div>
       <div id="scorecard" hidden role="dialog" aria-label="Engineering scorecard">
         <h3>Engineering scorecard</h3>
@@ -91,8 +91,8 @@
       <div id="chart-legend">
         <span><i class="swatch pv"></i>Process value</span>
         <span><i class="swatch sp"></i>Setpoint</span>
-        <span><i class="swatch sp-schedule"></i>SP schedule (known)</span>
-        <span><i class="swatch band"></i>Target band (scores)</span>
+        <span><i class="swatch sp-schedule"></i>SP schedule (known) + step values</span>
+        <span><i class="swatch band"></i>Band: solid elapsed · outline future</span>
         <span><i class="trip-marker" aria-hidden="true">▲▼</i>Hard trip (off-scale) — run ends</span>
         <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>
         <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost</span>
@@ -123,7 +123,7 @@
         <input id="demand" type="range" min="0" max="100" step="0.1" value="50"
                aria-label="Valve demand percent">
       </div>
-      <div class="slider-scale"><span id="scale-low">0% closed</span><span id="keyboard-hint">←/→ arrow keys nudge demand · 50%</span><span id="scale-high">100% open</span></div>
+      <div class="slider-scale"><span id="scale-low">0% closed</span><span id="keyboard-hint">←/→ arrow keys nudge demand ±1%</span><span id="scale-high">100% open</span></div>
     </div>
     <div id="run-controls">
       <div class="btn-row">

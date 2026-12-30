@@ -461,3 +461,45 @@ body {
   .attempt-chip.practice { border-color: var(--amber); color: var(--amber); }
   .readout strong.tripped { color: var(--crimson); }
 }
+
+/* ---------- M2 iteration-2: dual-persona fix pass ---------- */
+html, body { max-width: 100%; }
+#app { width: 100%; }
+#hud, #stage, #deck, .panel { min-width: 0; }
+#mpc-disclosure[hidden] { display: none; }
+@media (min-width: 1025px) {
+  /* Drawer: right-hand panel at most ~46% of trend panel, scrollable,
+     fair-play disclosure first, same density every unit. */
+  #drawer {
+    left: auto; right: 14px; width: 46%; max-width: 46%;
+    max-height: calc(100% - 92px); overflow-y: auto; overflow-x: hidden;
+    font-size: 12px; line-height: 1.45; overflow-wrap: anywhere;
+  }
+  #drawer p { overflow-wrap: anywhere; }
+  #mpc-disclosure { margin: 0 0 8px; }
+  /* Scorecard fully inside the trend panel/viewport; rows wrap, never
+     truncate; deck (Reset) below is never covered. */
+  #scorecard {
+    right: 14px; width: min(292px, calc(100% - 28px));
+    max-height: min(330px, calc(100% - 152px)); overflow-y: auto;
+  }
+  #scorecard-rows > div { flex-wrap: wrap; }
+  #scorecard-rows dt, #scorecard-rows dd {
+    min-width: 0; overflow-wrap: anywhere; white-space: normal;
+  }
+  #scorecard-rows dd { text-align: right; }
+  /* Legend wraps instead of truncating; message wraps too. */
+  #chart-legend {
+    flex-wrap: wrap; overflow: visible; white-space: normal;
+    row-gap: 2px; min-height: 20px;
+  }
+  #chart-legend > span { flex: none; white-space: nowrap; }
+  #message {
+    flex: 1 1 120px; min-width: 0; overflow: visible;
+    text-overflow: clip; white-space: normal;
+  }
+  .swatch.band {
+    background: linear-gradient(90deg, var(--emerald) 0 50%, transparent 50%);
+    border: 1px dashed var(--emerald); opacity: .8;
+  }
+}

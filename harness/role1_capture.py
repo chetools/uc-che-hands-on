@@ -152,6 +152,68 @@ def finite_readouts(page) -> dict:
     return {"ok": ok, "readouts": parsed}
 
 
+VIEWPORT_FIT_SELECTORS = [
+    "#app", "#hud", "#stage", "#mimic-panel", "#trend-panel", "#deck",
+    "#chart", "#mv-chart", "#chart-legend", "#ghost-row", "#demand",
+    "#btn-start", "#btn-pause", "#btn-reset", "#scorecard", "#drawer",
+]
+
+
+def viewport_fit(page, label: str) -> dict:
+    """Deterministic viewport-fit proof for one capture state.
+
+    Asserts document scrollWidth <= innerWidth (and scrollHeight <=
+    innerHeight) and that every visible key panel/control bounding box
+    lies inside the viewport (1px tolerance). Returns the evidence dict;
+    callers turn ok=False into a failure for that capture state. This
+    distinguishes real shell overflow from image-viewer crop artifacts:
+    PNGs are exactly viewport-sized, so any anchor shift must show here.
+    """
+    return page.evaluate(
+        """(selectors) => {
+          const tol = 1;
+          const iw = window.innerWidth, ih = window.innerHeight;
+          const doc = document.documentElement;
+          const out = {
+            label: null, inner: [iw, ih],
+            scroll: [doc.scrollWidth, doc.scrollHeight],
+            body_scroll: [document.body.scrollWidth, document.body.scrollHeight],
+            offenders: [],
+          };
+          for (const sel of selectors) {
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const r = el.getBoundingClientRect();
+            const style = getComputedStyle(el);
+            if (r.width === 0 || r.height === 0 || style.display === "none"
+                || style.visibility === "hidden") continue;
+            if (r.left < -tol || r.top < -tol
+                || r.right > iw + tol || r.bottom > ih + tol) {
+              out.offenders.push({
+                selector: sel,
+                box: [r.left, r.top, r.right, r.bottom].map(v => Math.round(v * 10) / 10),
+              });
+            }
+          }
+          out.ok = doc.scrollWidth <= iw + tol
+            && document.body.scrollWidth <= iw + tol
+            && out.offenders.length === 0;
+          return out;
+        }""",
+        VIEWPORT_FIT_SELECTORS,
+    ) | {"label": label}
+
+
+def check_viewport_fit(page, label: str, failures: list) -> dict:
+    fit = viewport_fit(page, label)
+    if not fit["ok"]:
+        failures.append(
+            f"{label}: viewport overflow scroll={fit['scroll']} "
+            f"body_scroll={fit['body_scroll']} inner={fit['inner']} "
+            f"offenders={fit['offenders']}")
+    return fit
+
+
 def role1a(browser, base_url: str) -> dict:
     failures, captures = [], []
     for width, height in VIEWPORTS:
@@ -175,9 +237,11 @@ def role1a(browser, base_url: str) -> dict:
                 page.wait_for_timeout(SETTLE_MS)
                 if has_nan(page):
                     failures.append(f"{label}: 'NaN' present in body text")
+                fit = check_viewport_fit(page, label, failures)
                 shot = CAPTURES / f"{label}.png"
                 page.screenshot(path=str(shot))
-                captures.append({"unit": unit, "viewport": f"{width}x{height}", "file": shot.name})
+                captures.append({"unit": unit, "viewport": f"{width}x{height}",
+                                 "file": shot.name, "viewport_fit": fit})
             except Exception as exc:  # keep capturing the remaining units
                 failures.append(f"{label}: {type(exc).__name__}: {exc}")
             errs = watch.new_errors(snap)
@@ -385,9 +449,10 @@ def role1c_states(browser, base_url: str) -> dict:
     def shot(name):
         if has_nan(page):
             failures.append(f"{name}: 'NaN' present in body text")
+        fit = check_viewport_fit(page, name, failures)
         path = CAPTURES / f"{name}.png"
         page.screenshot(path=str(path))
-        captures.append({"state": name, "file": path.name})
+        captures.append({"state": name, "file": path.name, "viewport_fit": fit})
 
     try:
         for unit in UNITS:
