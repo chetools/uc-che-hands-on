@@ -834,8 +834,8 @@ function render(): void {
   ($("legend-predicted") as HTMLElement).hidden =
     !(unit === 4 && mode === "mpc" && state.predictedTrajectory?.length);
   $("stage-label").textContent = stage2Unlocked
-    ? "Stage 2 unlocked vs MPC — predicted path shows only while MPC drives"
-    : "Stage 1: finish a run you drive to unlock Stage 2 (PID-drive = demo, no unlock)";
+    ? "Stage 2 unlocked — MPC path shows only while MPC drives"
+    : "Stage 1: finish your run to unlock Stage 2 (PID-drive = demo, no unlock)";
   $("btn-speed").textContent = speed === 1
     ? "Speed: 1× ▸" : `Speed: ${speed}× (practice) ▸`;
   $("btn-seed").textContent = seedMode === "benchmark"
@@ -948,8 +948,8 @@ function render(): void {
   $("demand-value").textContent = fmt(auto ? state.demandPct : demand, 1, "%");
   $("stem-value").textContent = fmt(state.stemPct, 1, "%");
   $("mode-note").textContent = auto
-    ? `${mode.toUpperCase()} drives — slider locked. Switching driver resets the run.`
-    : "You drive — slider live. Switching driver resets the run.";
+    ? `${mode.toUpperCase()} drives — slider locked. Switching resets.`
+    : "You drive — slider live. Switching resets.";
 
   setGate("btn-start", phase === "idle" || phase === "paused");
   setGate("btn-pause", phase === "running" || phase === "paused");
@@ -1168,7 +1168,6 @@ function wire(): void {
     const drawer = $("drawer");
     drawer.hidden = !open;
     if (open) {
-      drawer.scrollTop = 0; // always start at the top: fair-play first
       // The drawer is a cheat sheet mid-run: opening it once the run
       // has started reclassifies to practice, with notice. Reading it
       // at READY before Start is free — audit material must not punish
@@ -1182,6 +1181,16 @@ function wire(): void {
     $("btn-drawer").textContent = open
       ? "Under the hood ▾" : "Under the hood (practice if running) ▸";
     render();
+    if (open) {
+      // Drawer top from the measured banner (post-render, so the
+      // practice notice is already in): clears banner bottom by 4px
+      // whatever height the banner wrapped to. CSS top is fallback.
+      const banner = $("banner");
+      const top = banner.offsetTop + banner.offsetHeight + 4;
+      drawer.style.top = `${top}px`;
+      drawer.style.maxHeight = `calc(100% - ${top + 14}px)`;
+      drawer.scrollTop = 0; // always start at the top: fair-play first
+    }
   };
   $("btn-drawer").addEventListener("click", () => {
     ensureAudio();

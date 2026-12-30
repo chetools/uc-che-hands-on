@@ -646,7 +646,7 @@ def bbox_checks(browser, base_url: str) -> dict:
         drawer, banner = box(page, "#drawer"), box(page, "#banner")
         head = box(page, ".drawer-head strong")
         record("fix3_drawer_below_banner_heading_visible",
-               drawer and banner and head and drawer["top"] >= banner["bottom"] - 1
+               drawer and banner and head and drawer["top"] >= banner["bottom"] + 4
                and head["top"] >= drawer["top"] and head["bottom"] <= drawer["bottom"]
                and "scroll for more" not in body_text(page),
                f"drawer_top={drawer and round(drawer['top'],1)} "

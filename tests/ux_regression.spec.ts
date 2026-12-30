@@ -442,7 +442,7 @@ test("REG-UC-069 keyboard hint terminology per unit", () => {
 });
 test("REG-UC-070 selector You drive / PID drives / MPC drives", () => {
   assert.match(uiAll, /\["manual", "You drive"\], \["pid", "PID drives"\], \["mpc", "MPC drives"\]/);
-  assert.match(uiAll, /drives — slider locked\. Switching driver resets the run\./);
+  assert.match(uiAll, /drives — slider locked\. Switching resets\./);
 });
 
 /* ---------- M2 iteration-2 dual-persona ratchet (UC-071..089) ---------- */
@@ -672,7 +672,7 @@ test("REG-UC-109 scorecard arithmetic, grade, next unit, bottom-left", () => {
   assert.match(uiAll, /bottom: 146px;/); // r3: clear of MV strip
 });
 test("REG-UC-110 legend reserves two lines in all states", () => {
-  assert.match(uiAll, /min-height: 42px; line-height: 1\.35;/); // r3 reserved legend
+  assert.match(uiAll, /#chart-legend \{ min-height: 34px; line-height: 1\.3; padding-bottom: 2px; \}/); // r3 bbox reclaim, still two lines
 });
 test("REG-UC-111 speed button shows current speed", () => {
   assert.match(uiAll, /"Speed: 1× ▸"/);
@@ -730,7 +730,7 @@ test("REG-UC-121 terminal controls aria-disabled with reason, no negative zero",
 test("REG-UC-122 open drawer never occludes its own toggle", () => {
   // Drawer opens below the 36px mission row; toggle stacks above it.
   assert.match(uiAll, /#btn-drawer \{ position: relative; z-index: 9; \}/);
-  assert.match(uiAll, /top: 124px; max-height: calc\(100% - 138px\);/); // r3 below banner
+  assert.match(uiAll, /top: 132px; max-height: calc\(100% - 146px\);/); // r3 bbox fallback, JS measures banner
 });
 test("REG-UC-123 finite_readouts reads HUD ids, not the score-rule label", () => {
   const harness = read("harness/role1_capture.py");
@@ -756,7 +756,7 @@ test("REG-UC-125 legend reserved, SP duplicate suppressed, U2 slice label gapped
   assert.match(uiAll, /id="m-slice-scale-high" x="172" y="268"/);
 });
 test("REG-UC-126 drawer below banner no cue, scorecard clear of MV strip", () => {
-  assert.match(uiAll, /#drawer \{ top: 124px; max-height: calc\(100% - 138px\); \}/);
+  assert.match(uiAll, /#drawer \{ top: 132px; max-height: calc\(100% - 146px\); \}/);
   assert.doesNotMatch(uiAll, /drawer-scroll-cue/);
   assert.match(uiAll, /bottom: 146px; max-height: calc\(100% - 270px\);/);
 });
@@ -773,4 +773,22 @@ test("REG-UC-128 U2 power text spacing + harness bbox assertions", () => {
   assert.match(harness, /fix1_unit\{unit\}_score_below_stripe/);
   assert.match(harness, /fix4_speed_live_multiplier_single_message/);
   assert.match(harness, /"bbox_checks": bbox_checks\(browser, base_url\),/);
+});
+
+test("REG-UC-129 legend inside trend card: row reclaim, chart pin kept", () => {
+  assert.match(uiAll, /#mv-chart \{ height: 34px; min-height: 34px; \}/);
+  assert.match(uiAll, /#mission-row \{ min-height: 32px; \}/);
+  assert.match(uiAll, /#trend-panel \{ gap: 3px; \}/);
+  assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+});
+test("REG-UC-130 run-controls fixed basis, slider block un-squeezed", () => {
+  assert.match(uiAll, /#run-controls \{ flex: 0 0 308px; min-width: 0; \}/);
+  assert.match(uiAll, /Who controls this run\?/);
+  assert.match(uiAll, /Stage 1: finish your run to unlock Stage 2 \(PID-drive = demo, no unlock\)/);
+});
+test("REG-UC-131 drawer top measured from banner bottom + 4px", () => {
+  assert.match(uiAll, /const top = banner\.offsetTop \+ banner\.offsetHeight \+ 4;/);
+  assert.match(uiAll, /drawer\.style\.top = `\$\{top\}px`;/);
+  const harness = read("harness/role1_capture.py");
+  assert.match(harness, /drawer\["top"\] >= banner\["bottom"\] \+ 4/);
 });
