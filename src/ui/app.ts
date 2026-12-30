@@ -49,7 +49,7 @@ const DECK: Record<UnitId, DeckCopy> = {
   },
   2: {
     demandLabel: "Commanded power", actualLabel: "Actual power",
-    note: "Thumb = command · shaded bar = actual power catching up (heater lag ~1.65 s mean; the 6.5 s pipe dead time is separate)",
+    note: "Thumb = command · shaded bar = actual power (heater lag ~1.65 s; pipe dead time 6.5 s is separate)",
     scaleLow: "0% off", scaleHigh: "100% full power",
     aria: "Heater commanded power percent", mvLabel: "Heater command vs actual power %",
   },
@@ -95,7 +95,7 @@ function valveSvg(x: number, y: number, id: string): string {
 
 function tankMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Tank with inflow valve and outflow">
-    ${label(16, 58, "INFLOW")}
+    ${label(16, 42, "INFLOW")}
     ${pipe("M 16 84 L 200 84 L 200 114")}
     ${arrow(34, 84, 0)}${arrow(200, 108, 90)}
     ${valveSvg(76, 84, "m-valve-label")}
@@ -104,7 +104,7 @@ function tankMimic(): string {
     <line id="m-sp-line" x1="112" y1="220" x2="288" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
     <text id="m-sp-label" x="108" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
     ${label(126, 110, "100% TRIP", "start", CRIMSON, 12, 700)}
-    ${label(126, 352, "0% TRIP", "start", CRIMSON, 12, 700)}
+    ${label(112, 336, "0% TRIP", "end", CRIMSON, 12, 700)}
     <text id="m-pv-label" x="200" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
     ${pipe("M 280 302 L 302 302 L 302 328")}
     ${arrow(302, 326, 90)}
@@ -137,7 +137,7 @@ function thermalMimic(): string {
     <text id="m-valve-label" x="75" y="270" text-anchor="middle" font-size="12" fill="${INK}">power —</text>
     ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
     <path d="M 122 262 L 122 272 L 292 272 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
-    ${label(207, 292, "6.5 s transport dead time (heater → sensor)", "middle", GREY, 11)}
+    ${label(207, 308, "6.5 s transport dead time", "middle", GREY, 11)}
     <text id="m-pv-label" x="160" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
   </svg>`;
 }
@@ -298,7 +298,10 @@ function drawChart(): void {
   const bandPts = history.length
     ? [...history.map((pt) => ({ t: pt.t, sp: pt.sp })), { t: dur, sp: finite(state.sp) }]
     : [{ t: 0, sp: finite(state.sp) }, { t: dur, sp: finite(state.sp) }];
-  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.18;
+  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.13;
+  ctx.fillRect(PAD_L, y(finite(state.sp) + halfBand), plotW,
+    Math.max(2, y(finite(state.sp) - halfBand) - y(finite(state.sp) + halfBand)));
+  ctx.globalAlpha = 0.22;
   ctx.beginPath();
   bandPts.forEach((pt, i) => {
     const px = x(pt.t), py = y(pt.sp + halfBand);
@@ -390,9 +393,10 @@ function drawChart(): void {
       const labelText = phase === "idle"
         ? (isPid ? "PID benchmark preview" : "MPC benchmark preview")
         : (isPid ? "PID benchmark" : "MPC benchmark");
-      ctx.textAlign = "right";
+      const nearStart = end.t < dur / 2;
+      ctx.textAlign = nearStart ? "left" : "right";
       haloText(labelText,
-        Math.min(x(end.t) - 8, PAD_L + plotW - 10),
+        nearStart ? x(end.t) + 10 : Math.min(x(end.t) - 8, PAD_L + plotW - 10),
         clamp(y(end.pv) + (above ? -9 : 17), padT + 12, padT + plotH - 4),
         isPid ? DGREY : INK);
     }
