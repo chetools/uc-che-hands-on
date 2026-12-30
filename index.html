@@ -25,7 +25,7 @@
     <nav id="unit-switcher" data-surface="competition_hud" aria-label="Choose unit"></nav>
     <div class="hud-stats" data-surface="competition_hud">
       <div class="hud-stat"><span class="hud-label">Time</span><span id="hud-timer" class="hud-value">0.0 s</span></div>
-      <div class="hud-stat"><span class="hud-label">Time-in-spec score</span><span id="hud-score" class="hud-value">0</span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
+      <div class="hud-stat"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span><span id="score-rule" class="score-rule">10 pts/s in band</span></div>
       <div id="safety-pill" class="safety-pill ok" role="status">READY</div>
     </div>
   </header>
@@ -55,6 +55,10 @@
         <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood ▸</button>
       </div>
       <div id="drawer" hidden>
+        <div class="drawer-head">
+          <strong>Under the hood — model, scoring, practice rules</strong>
+          <button id="btn-drawer-close" type="button" aria-label="Close under-the-hood drawer">Close ✕</button>
+        </div>
         <p id="mpc-disclosure">
           <strong>Fair-play disclosure — who sees what:</strong> you (human) see reactor
           temperature, CA, GEN/REM heat bars, the disturbance flag + live magnitude, and the
@@ -71,9 +75,13 @@
       </div>
       <div id="scorecard" hidden role="dialog" aria-label="Engineering scorecard">
         <h3>Engineering scorecard</h3>
+        <p id="scorecard-grade"></p>
         <dl id="scorecard-rows"></dl>
         <p id="scorecard-diagnosis"></p>
-        <button id="btn-scorecard-close" type="button">Close scorecard</button>
+        <div class="scorecard-actions">
+          <button id="btn-scorecard-reset" type="button">Reset — run it again</button>
+          <button id="btn-scorecard-close" type="button">Close</button>
+        </div>
       </div>
       <div id="banner" role="alert" aria-live="polite"></div>
       <canvas id="chart" aria-label="Strip chart of process value against setpoint, target band, and trip lines"></canvas>
@@ -95,7 +103,7 @@
         <span><i class="swatch band"></i>Band: solid elapsed · outline future</span>
         <span><i class="trip-marker" aria-hidden="true">▲▼</i>Hard trip (off-scale) — run ends</span>
         <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>
-        <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost</span>
+        <span id="legend-mpc" hidden><i class="swatch mpc-ghost"></i>MPC ghost (Stage 2)</span>
         <span id="legend-predicted" hidden><i class="swatch predicted-line"></i>MPC predicted path (feed analyzer + model)</span>
         <span id="message" class="message"></span>
       </div>
@@ -128,7 +136,7 @@
     <div id="run-controls">
       <div class="btn-row">
         <button id="btn-start" type="button">Start run</button>
-        <button id="btn-pause" type="button">Pause</button>
+        <button id="btn-pause" type="button" title="Pausing makes this a practice run">Pause</button>
         <button id="btn-reset" type="button">Reset</button>
       </div>
       <div class="toggle-row">

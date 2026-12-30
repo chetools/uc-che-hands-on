@@ -7,7 +7,7 @@ const run = (s: UnitState, demand: number): UnitState => {
   return s;
 };
 
-test("INV-04 U1: full inflow overflows — hard trip, PV not clamped, score retained", () => {
+test("INV-04 U1: full inflow overflows — hard trip, PV not clamped, score penalised", () => {
   const s = run(createUnit(1, 1), 100);
   assert.equal(s.tripped, true);
   assert.equal(s.finished, true);
@@ -75,4 +75,16 @@ test("M2 U2: no low trip — heater off asymptotes to ambient, never trips low",
   while (!s.finished) stepUnit(s, 0, 0.05);
   assert.equal(s.tripped, false);
   assert.ok(s.pv < 40, `PV ${s.pv} falls toward ambient (disturbance may push below it), no low trip`);
+});
+
+test("trip penalty: -100 pts deducted once, floored at 0, timeInSpecS kept", () => {
+  const s = createUnit(1, 1);
+  for (let i = 0; i < 80; i++) stepUnit(s, 30, 0.05); // 4 s in band = 40 pts
+  assert.ok(Math.abs(s.score - 40) < 1e-9 && Math.abs(s.timeInSpecS - 4) < 1e-9);
+  while (!s.finished) stepUnit(s, 100, 0.05); // overflow trip
+  assert.equal(s.tripped, true);
+  const gross = s.timeInSpecS * 10;
+  assert.ok(Math.abs(s.score - Math.max(0, gross - 100)) < 1e-9,
+    `score ${s.score} vs gross ${gross} - 100 penalty`);
+  assert.ok(s.timeInSpecS >= 4, "time-in-spec record survives the penalty");
 });

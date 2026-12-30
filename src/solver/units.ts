@@ -5,8 +5,9 @@
  * Exothermic CSTR · Unit 4 Showdown (same CSTR, Manual / PID / MPC).
  * Every operator demand passes through the S-curve actuator
  * (actuator.ts). Hard trips end the run immediately; PV is never
- * clamped to hide a trip. Score = 10 pts/s inside the target band,
- * retained after a trip. Internal substeps are a fixed 0.05 s.
+ * clamped to hide a trip. Score = 10 pts/s inside the target band;
+ * a hard trip forfeits the remaining run and deducts a 100 pt penalty
+ * (score floored at 0). Internal substeps are a fixed 0.05 s.
  * Constants and difficulty evidence: docs/DESIGN-BASIS.md.
  */
 import {
@@ -36,6 +37,8 @@ export interface UnitState {
   stemPct: number;
   inSpec: boolean;
   score: number;
+  /** Seconds spent inside the target band (score before trip penalty). */
+  timeInSpecS: number;
   tripped: boolean;
   tripReason: string | null;
   finished: boolean;
@@ -131,6 +134,7 @@ interface Internal {
 
 const SUBSTEP_S = 0.05;
 const SCORE_PTS_PER_S = 10;
+const TRIP_PENALTY_PTS = 100;
 
 /** Deterministic seeded RNG (mulberry32). Same seed ⇒ same disturbances. */
 function rng(seed: number): () => number {
@@ -155,6 +159,7 @@ const scheduleAt = (sched: { tS: number; value: number }[], tS: number): number 
 export const DESIGN = Object.freeze({
   substepS: SUBSTEP_S,
   scorePtsPerS: SCORE_PTS_PER_S,
+  tripPenaltyPts: TRIP_PENALTY_PTS,
   unit1: Object.freeze({
     durationS: 90,
     initialLevelPct: 45,
@@ -464,6 +469,7 @@ export function createUnit(unit: UnitId, seed = 1, mode = "manual"): UnitState {
     stemPct: internal.actuator.stemPct,
     inSpec: Math.abs(pv - sp0) <= bandHalf,
     score: 0,
+    timeInSpecS: 0,
     tripped: false,
     tripReason: null,
     finished: false,
@@ -583,10 +589,10 @@ function bandHalfWidth(unit: UnitId): number {
 function tripReasonFor(state: UnitState): string {
   if (state.unit === 1) {
     return state.pv >= state.tripHigh
-      ? "SAFETY TRIP — tank overflow (100%). Run ended."
-      : "SAFETY TRIP — tank ran dry (0%). Run ended.";
+      ? "tank overflow (100%)"
+      : "tank ran dry (0%)";
   }
-  if (state.unit === 2) return "SAFETY TRIP — high temperature. Run ended.";
+  if (state.unit === 2) return "high temperature";
   return state.pv >= state.tripHigh
     ? "SAFETY TRIP — thermal runaway. Run ended."
     : "SAFETY TRIP — reactor quenched. Run ended.";
@@ -658,7 +664,7 @@ function substep(state: UnitState, demandPct: number): void {
   state.demandPct = demand;
   state.stemPct = stem;
   state.inSpec = Math.abs(state.pv - state.sp) <= half;
-  if (state.inSpec) state.score += SCORE_PTS_PER_S * h;
+  if (state.inSpec) { state.score += SCORE_PTS_PER_S * h; state.timeInSpecS += h; }
 
   // Debrief tracking + telemetry.
   state.valveTravelPct += Math.abs(stem - s.prevStemPct);
@@ -690,6 +696,9 @@ function substep(state: UnitState, demandPct: number): void {
   if (state.pv >= state.tripHigh || state.pv <= state.tripLow) {
     state.tripped = true;
     state.finished = true;
+    // Explicit safety penalty: trip forfeits the remaining run and
+    // deducts 100 pts from the kept score (floored at 0).
+    state.score = Math.max(0, state.score - TRIP_PENALTY_PTS);
     state.tripReason = tripReasonFor(state);
     state.message = state.tripReason;
     state.causalDiagnosis = diagnose(state);

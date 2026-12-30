@@ -1020,6 +1020,182 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-089"
+    },
+    {
+      "id": "UC-090",
+      "surface_id": "global_chrome",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Mission and slider hint truncated every unit",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-090"
+    },
+    {
+      "id": "UC-091",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U1 outflow disturbance label overlaps magnitude",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-091"
+    },
+    {
+      "id": "UC-092",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Drawer clipped, occludes chart, no close/scroll affordance",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-092"
+    },
+    {
+      "id": "UC-093",
+      "surface_id": "competition_hud",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Scorecard occludes evidence, duplicated trip banner, no grade/next action",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-093"
+    },
+    {
+      "id": "UC-094",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U2 heat front invisible, no colour scale",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-094"
+    },
+    {
+      "id": "UC-095",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 ghost trace indiscernible, opponent not visibly racing",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-095"
+    },
+    {
+      "id": "UC-096",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "REM caption clipped, GEN/REM bars unequal for equal values",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-096"
+    },
+    {
+      "id": "UC-097",
+      "surface_id": "trend_chart",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "SP step arrives without countdown cue",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-097"
+    },
+    {
+      "id": "UC-098",
+      "surface_id": "operator_controls",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "Scored to practice demotion silent on pause/speed",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-098"
+    },
+    {
+      "id": "UC-099",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Par meaning and competition goal unexplained",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-099"
+    },
+    {
+      "id": "UC-100",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Pacing feedback flat, no streak or near-trip urgency",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-100"
+    },
+    {
+      "id": "UC-101",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Drawer cheat sheet during scored attempt, exact disturbance schedule",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-101"
+    },
+    {
+      "id": "UC-102",
+      "surface_id": "process_mimic",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U4 headline attribution confounded by information sets",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-102"
+    },
+    {
+      "id": "UC-103",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Scoring incentive rewards trip risk, no explicit trip penalty",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-103"
+    },
+    {
+      "id": "UC-104",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U1 outflow level-independence assumption undisclosed on surface",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-104"
+    },
+    {
+      "id": "UC-105",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Legend missing MPC ghost entry before Stage 2",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-105"
     }
   ]
 }

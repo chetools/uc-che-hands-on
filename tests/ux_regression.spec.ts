@@ -279,8 +279,8 @@ test("REG-UC-039 final benchmark scores hidden until run finished, pace visible"
   assert.match(uiAll, /PID so far:/);
   assert.match(uiAll, /const revealed = phase === "finished";/);
 });
-test("REG-UC-040 ghost labels gated to 15s, distinct legend swatches", () => {
-  assert.match(uiAll, /finite\(state\.tS\) >= 15/);
+test("REG-UC-040 ghost labels gated to 5s, distinct legend swatches", () => {
+  assert.match(uiAll, /finite\(state\.tS\) >= 5/);
   assert.match(uiAll, /swatch\.pid-ghost \{ background: repeating-linear-gradient\(90deg, var\(--grey-700\) 0 11px/);
   assert.match(uiAll, /swatch\.mpc-ghost \{ background: repeating-linear-gradient\(90deg, var\(--black\) 0 3px/);
 });
@@ -299,7 +299,7 @@ test("REG-UC-043 chart min-height 200px at 1280, drawer overlay", () => {
   assert.match(uiAll, /#drawer \{\s+position: absolute;/);
 });
 test("REG-UC-044 mission one line, drawer collapsed by default", () => {
-  assert.match(uiAll, /Mission: keep the level in the green band/);
+  assert.match(uiAll, /Mission: keep level in the green band — brake early\. Beat par\./);
   assert.match(uiAll, /id="drawer" hidden/);
   assert.match(uiAll, /aria-expanded="false" aria-controls="drawer"/);
   assert.match(uiAll, /Under the hood/);
@@ -414,7 +414,7 @@ test("REG-UC-064 objective disclosure drawer and scorecard", () => {
   assert.match(uiAll, /score is time-in-band only/);
   assert.match(uiAll, /valve travel\/overshoot reported unscored/);
   assert.match(uiAll, /not the identical objective/);
-  assert.match(uiAll, /Time-in-band only; valve travel\/overshoot unscored/);
+  assert.match(uiAll, /Time-in-band only \(−100 if tripped\); valve travel\/overshoot unscored/);
 });
 test("REG-UC-065 drawer equations and parameters per unit", () => {
   assert.match(uiAll, /k0 = 1\.3431e8 \/s, Ea\/R = 8000 K/);
@@ -477,7 +477,7 @@ test("REG-UC-075 future band outline + SP step values", () => {
 });
 test("REG-UC-076 attainable par on surface, max in drawer", () => {
   assert.match(uiAll, /const PAR_PTS: Record<UnitId, number> = \{ 1: 497, 2: 621, 3: 877, 4: 877 \}/);
-  assert.match(uiAll, /10 pts\/s in band · par ~\$\{PAR_PTS\[unit\]\} pts/);
+  assert.match(uiAll, /10 pts\/s in band · par ~\$\{PAR_PTS\[unit\]\} \(attentive human, seed 1\)/);
   assert.match(uiAll, /Theoretical max \$\{maxPts\} pts/);
   assert.doesNotMatch(uiAll, /10 pts\/s in band · max/);
 });
@@ -538,7 +538,7 @@ test("REG-UC-085 drawer U1/U2 quantities + live disturbance magnitude", () => {
 });
 test("REG-UC-086 score floor everywhere", () => {
   assert.match(uiAll, /Math\.floor\(finite\(state\.score\)\)/);
-  assert.match(uiAll, /return Math\.floor\(inBandS \* 10\)/);
+  assert.match(uiAll, /Math\.floor\(inBandS \* 10\) - penalty/);
   assert.doesNotMatch(uiAll, /Math\.round\(finite\(state\.score\)\)/);
 });
 test("REG-UC-087 pill IN SPEC only, no SAFE", () => {
@@ -551,4 +551,95 @@ test("REG-UC-088 legend wraps, never truncated", () => {
 test("REG-UC-089 trip label white on red fill", () => {
   assert.match(uiAll, /id="m-trip-high-label"/);
   assert.match(uiAll, /tripLabel\.setAttribute\("fill", pv > 86 \? WHITE : CRIMSON\)/);
+});
+
+/* ---------- M2 r2 closure ratchet (UC-090..105) ---------- */
+test("REG-UC-090 mission and slider hint fit one line fully", () => {
+  for (const m of uiAll.matchAll(/Mission: [^"]+/g)) assert.ok(m[0].length <= 72, m[0]);
+  assert.match(uiAll, /Thumb = demand · shaded bar = stem lagging behind/);
+  assert.match(uiAll, /Thumb = command · shaded bar = actual power lagging/);
+  assert.match(uiAll, /more coolant = colder/);
+  assert.doesNotMatch(uiAll, /the stem lags your demand\./);
+});
+test("REG-UC-091 U1 disturbance lamp and magnitude separate rows", () => {
+  assert.match(uiAll, /disturbanceLamp\(16, 18, "OUTFLOW DISTURBANCE"\)/);
+  assert.match(uiAll, /id="m-disturbance-mag" x="306" y="22"/);
+  assert.match(uiAll, /label\(16, 50, "INFLOW"\)/);
+});
+test("REG-UC-092 drawer top, scrollbar, close, 42 percent", () => {
+  assert.match(uiAll, /width: 42%; max-width: 42%; overflow-y: scroll/);
+  assert.match(uiAll, /drawer\.scrollTop = 0/);
+  assert.match(uiAll, /id="btn-drawer-close"/);
+  assert.match(uiAll, /Under the hood — model, scoring, practice rules/);
+});
+test("REG-UC-093 scorecard grade, reset action, single banner", () => {
+  assert.match(uiAll, /id="scorecard-grade"/);
+  assert.match(uiAll, /par ~\$\{par\}: the trip ended it early \(−100 penalty\)/);
+  assert.match(uiAll, /id="btn-scorecard-reset"/);
+  assert.match(uiAll, /Reset — run it again/);
+  assert.doesNotMatch(uiAll, /SAFETY TRIP — tank overflow/);
+  assert.doesNotMatch(uiAll, /score kept:/);
+});
+test("REG-UC-094 U2 heat front scale legend and marker", () => {
+  assert.match(uiAll, /slice colour = power in transit:/);
+  assert.match(uiAll, /id="m-heat-front"/);
+  assert.match(uiAll, /heat front/);
+  assert.match(uiAll, /pct > 62 \? CRIMSON : pct > 34 \? AMBER/);
+});
+test("REG-UC-095 ghost trace thick, end dot, labels from 5s", () => {
+  assert.match(uiAll, /isPid \? DGREY : INK, 3\.4/);
+  assert.match(uiAll, /0\.92,/);
+  assert.match(uiAll, /Ghost labels from 5 s elapsed/);
+});
+test("REG-UC-096 REM caption fits, GEN REM fixed common scale", () => {
+  assert.match(uiAll, /REM = jacket \+ feed sensible heat/);
+  assert.match(uiAll, /const scale = 96 \/ 2\.4; \/\/ fixed common scale: equal values = equal bars/);
+});
+test("REG-UC-097 SP step countdown cue", () => {
+  assert.match(uiAll, /SP steps to \$\{fmt\(next\.value, 0\)\}/);
+  assert.match(uiAll, /pre-position now/);
+  assert.match(uiAll, /step\.tS - finite\(state\.tS\) <= 5/);
+});
+test("REG-UC-098 practice demotion warned and explained", () => {
+  assert.match(uiAll, /Speed \$\{speed\}× \(practice\)/);
+  assert.match(uiAll, /Running at 1× = scored\. Pause\/speed = practice run\./);
+  assert.match(uiAll, /this run is now Practice \(rehearsed\), not scored/);
+  assert.match(uiAll, /Pausing makes this a practice run/);
+});
+test("REG-UC-099 par meaning and beat-par goal", () => {
+  assert.match(uiAll, /par ~\$\{PAR_PTS\[unit\]\} \(attentive human, seed 1\)/);
+  assert.match(uiAll, /Beat par\./);
+  assert.match(uiAll, /beat PID\./);
+});
+test("REG-UC-100 streak indicator and near-trip pulse", () => {
+  assert.match(uiAll, /streak \$\{Math\.floor\(streakS\)\}s/);
+  assert.match(uiAll, /near-trip-pulse/);
+  assert.match(uiAll, /pill\.textContent = "NEAR TRIP"/);
+});
+test("REG-UC-101 drawer reclassifies scored attempt, ranges only", () => {
+  assert.match(uiAll, /Drawer opened — this run is now Practice/);
+  assert.match(uiAll, /exact times\/magnitudes are not shown/);
+  assert.doesNotMatch(uiAll, /seeded steps at 22 s/);
+  assert.doesNotMatch(uiAll, /\+2…\+4 °C at 40 s/);
+  assert.doesNotMatch(uiAll, /\+0\.13…\+0\.20 at 5 s/);
+});
+test("REG-UC-102 headline attribution honest", () => {
+  assert.match(uiAll, /PID sees error only; MPC also gets model \+ feed preview — watch what extra information is worth\./);
+  assert.doesNotMatch(uiAll, /Watch what knowing the future is worth/);
+});
+test("REG-UC-103 trip penalty in solver, drawer, scorecard, banner", () => {
+  assert.match(uiAll, /const TRIP_PENALTY_PTS = 100;/);
+  assert.match(uiAll, /state\.score = Math\.max\(0, state\.score - TRIP_PENALTY_PTS\)/);
+  assert.match(uiAll, /100 pt penalty if you trip/);
+  assert.match(uiAll, /Trip penalty", "−100 pts, remaining run forfeited"/);
+  assert.match(uiAll, /after −100 trip penalty/);
+  assert.match(uiAll, /timeInSpecS: number;/);
+});
+test("REG-UC-104 U1 metered pump outflow assumption on surface", () => {
+  assert.match(uiAll, /Metered outflow \(pump\) — level-independent by design\./);
+  assert.match(uiAll, /<circle cx="302" cy="302" r="10"/);
+});
+test("REG-UC-105 legend PID and MPC ghost entries both on U4", () => {
+  assert.match(uiAll, /MPC ghost \(Stage 2\)/);
+  assert.match(uiAll, /\$\("legend-mpc"\) as HTMLElement\)\.hidden = unit !== 4;/);
 });
