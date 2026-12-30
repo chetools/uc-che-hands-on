@@ -393,6 +393,116 @@
       "confirmed": true,
       "status": "fixed",
       "regression_id": null
+    },
+    {
+      "id": "UC-033",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Chart legend clipped/absent at 1280x720",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-033"
+    },
+    {
+      "id": "UC-034",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U2 slider scale labels clipped at bottom edge at 1280",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-034"
+    },
+    {
+      "id": "UC-035",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Off-scale trips lack live distance-to-trip",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-035"
+    },
+    {
+      "id": "UC-036",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "MV strip squashed/illegible at 1280, start dot clipped",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-036"
+    },
+    {
+      "id": "UC-037",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Future setpoint/band drawn flat ahead of elapsed time",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-037"
+    },
+    {
+      "id": "UC-038",
+      "surface_id": "trend_chart",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U3 briefing does not warn feed disturbances will hit",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-038"
+    },
+    {
+      "id": "UC-039",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 final benchmark scores visible before finish",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-039"
+    },
+    {
+      "id": "UC-040",
+      "surface_id": "trend_chart",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Ghost in-plot labels float from run start; legend swatches indistinct",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-040"
+    },
+    {
+      "id": "UC-041",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Disclosure uses ambiguous reverse-acting sign label",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-041"
+    },
+    {
+      "id": "UC-042",
+      "surface_id": "global_chrome",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U4 title touches REACTOR TEMPERATURE chip at 1280",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-042"
     }
   ]
 }

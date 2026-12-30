@@ -243,3 +243,51 @@ test("REG-UC-016 heater lag vs transport dead time separated", () => {
   assert.match(uiAll, /transport dead time/);
   assert.match(uiAll, /actuator lag/);
 });
+
+// --- Exit-gate ratchet: REG-UC-033..042 (blind P1s, 1280x720 classroom).
+test("REG-UC-033 legend row reserved inside panel, chart flexes", () => {
+  assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 96px; \}/);
+  assert.match(uiAll, /#chart-legend \{ flex: none; min-height: 20px/);
+});
+test("REG-UC-034 deck sizes to content, slider scale never clipped", () => {
+  assert.match(uiAll, /#deck \{ height: auto; min-height: 0;/);
+  assert.match(uiAll, /\.slider-scale \{ line-height: 1\.3; \}/);
+});
+test("REG-UC-035 off-scale trip annotations show live distance", () => {
+  assert.match(uiAll, /trip - finite\(state\.pv\)/);
+  assert.match(uiAll, /finite\(state\.pv\) - trip/);
+  assert.match(uiAll, /\} above`/);
+  assert.match(uiAll, /\} below`/);
+  assert.doesNotMatch(uiAll, /off-scale above|off-scale below/);
+});
+test("REG-UC-036 MV strip enforced height, traces offset, dots unclipped", () => {
+  assert.match(uiAll, /#mv-chart \{ height: 56px; min-height: 56px; flex: none; \}/);
+  assert.match(uiAll, /line\(\(pt\) => pt\.demand, CRIMSON, 2\.4, -2\)/);
+  assert.match(uiAll, /Math\.max\(PAD_L \+ 5, x\(first\.t\)\)/);
+});
+test("REG-UC-037 setpoint and band drawn only to elapsed time", () => {
+  assert.match(uiAll, /No future leak: band and setpoint are drawn only up to elapsed time/);
+  assert.doesNotMatch(uiAll, /\{ t: dur, sp: finite\(state\.sp\) \}/);
+  assert.doesNotMatch(uiAll, /\{ t: dur, v: finite\(state\.sp\) \}/);
+});
+test("REG-UC-038 U3 briefing warns feed disturbances will hit", () => {
+  assert.match(uiAll, /Feed disturbances will hit during the run/);
+});
+test("REG-UC-039 benchmark scores hidden until run finished", () => {
+  assert.match(uiAll, /PID benchmark — score revealed at finish/);
+  assert.match(uiAll, /MPC benchmark — score revealed at finish/);
+  assert.match(uiAll, /const revealed = phase === "finished";/);
+});
+test("REG-UC-040 ghost labels gated to 15s, distinct legend swatches", () => {
+  assert.match(uiAll, /finite\(state\.tS\) >= 15/);
+  assert.match(uiAll, /swatch\.pid-ghost \{ background: repeating-linear-gradient\(90deg, var\(--grey-700\) 0 11px/);
+  assert.match(uiAll, /swatch\.mpc-ghost \{ background: repeating-linear-gradient\(90deg, var\(--black\) 0 3px/);
+});
+test("REG-UC-041 disclosure plain sign convention, no reverse-acting", () => {
+  assert.match(uiAll, /coolant demand rises as temperature rises/);
+  assert.doesNotMatch(uiAll, /reverse-acting/);
+});
+test("REG-UC-042 U4 title cannot touch readout chips", () => {
+  assert.match(uiAll, /#unit-title \{ font-size: 19px; \}/);
+  assert.match(uiAll, /#unit-head > div:first-child \{ flex: 1 1 auto; min-width: 0; overflow: hidden; \}/);
+});

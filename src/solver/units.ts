@@ -214,6 +214,7 @@ export const UNIT_INFO: Record<
     briefing:
       "This reactor's operating point is open-loop unstable: hotter reacts faster, which makes it hotter. " +
       "Hold 360 K with the coolant valve — more coolant makes the temperature fall. " +
+      "Feed disturbances will hit during the run and shove the temperature around. " +
       "Trips: runaway above 382 K or quench below 338 K ends the run.",
   },
   4: {

@@ -295,13 +295,13 @@ function drawChart(): void {
   // Target band follows the setpoint history (stepped), extended at the
   // current setpoint to the right edge so the scoring region is explicit.
   const halfBand = Math.max(0, (state.bandHigh - state.bandLow) / 2);
+  // No future leak: band and setpoint are drawn only up to elapsed time,
+  // ending in a current-value marker; nothing extends flat into the future.
+  const elapsedT = history.length ? history[history.length - 1].t : 0;
   const bandPts = history.length
-    ? [...history.map((pt) => ({ t: pt.t, sp: pt.sp })), { t: dur, sp: finite(state.sp) }]
-    : [{ t: 0, sp: finite(state.sp) }, { t: dur, sp: finite(state.sp) }];
-  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.13;
-  ctx.fillRect(PAD_L, y(finite(state.sp) + halfBand), plotW,
-    Math.max(2, y(finite(state.sp) - halfBand) - y(finite(state.sp) + halfBand)));
-  ctx.globalAlpha = 0.22;
+    ? history.map((pt) => ({ t: pt.t, sp: pt.sp }))
+    : [{ t: 0, sp: finite(state.sp) }];
+  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.22;
   ctx.beginPath();
   bandPts.forEach((pt, i) => {
     const px = x(pt.t), py = y(pt.sp + halfBand);
@@ -310,6 +310,12 @@ function drawChart(): void {
   [...bandPts].reverse().forEach((pt) => ctx.lineTo(x(pt.t), y(pt.sp - halfBand)));
   ctx.closePath(); ctx.fill();
   ctx.globalAlpha = 1;
+  // Current-value marker: band span at elapsed time.
+  ctx.strokeStyle = EMERALD; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x(elapsedT), y(finite(state.sp) + halfBand));
+  ctx.lineTo(x(elapsedT), y(finite(state.sp) - halfBand));
+  ctx.stroke();
   // grid + round PV ticks (plot area only)
   ctx.strokeStyle = LGREY; ctx.fillStyle = GREY; ctx.lineWidth = 1; ctx.textAlign = "right";
   for (let v = lo; v <= hi + 1e-9; v += tick) {
@@ -336,11 +342,11 @@ function drawChart(): void {
         trip === state.tripHigh ? y(trip) - 5 : y(trip) + 15, CRIMSON);
     } else if (trip > hi) {
       ctx.textAlign = "left";
-      haloText(`▲ TRIP ${fmt(trip, 0)} ${state.pvUnit} — off-scale above`,
+      haloText(`▲ TRIP ${fmt(trip, 0)} ${state.pvUnit} — ${fmt(Math.max(0, trip - finite(state.pv)), 1)} ${state.pvUnit} above`,
         PAD_L + 2, padT - 10, CRIMSON);
     } else {
       ctx.textAlign = "left";
-      haloText(`▼ TRIP ${fmt(trip, 0)} ${state.pvUnit} — off-scale below`,
+      haloText(`▼ TRIP ${fmt(trip, 0)} ${state.pvUnit} — ${fmt(Math.max(0, finite(state.pv) - trip), 1)} ${state.pvUnit} below`,
         PAD_L + 2, padT + plotH + 18, CRIMSON);
     }
   }
@@ -387,12 +393,18 @@ function drawChart(): void {
       ? (ends[0].end.pv >= ends[1].end.pv ? ends[0].ghost.mode : ends[1].ghost.mode)
       : null;
     ctx.font = "700 11px Inter, system-ui, sans-serif";
-    for (const { ghost, end } of ends) {
+    // No floating in-plot ghost labels until 15 s elapsed (legend identifies
+    // the traces meanwhile); then label at the trace end with a leader dot.
+    const showGhostLabels = phase === "finished" || finite(state.tS) >= 15;
+    for (const { ghost, end } of showGhostLabels ? ends : []) {
       const isPid = ghost.mode === "pid";
       const above = ghost.mode === upper;
       const labelText = phase === "idle"
         ? (isPid ? "PID benchmark preview" : "MPC benchmark preview")
         : (isPid ? "PID benchmark" : "MPC benchmark");
+      ctx.fillStyle = isPid ? DGREY : INK;
+      ctx.beginPath(); ctx.arc(x(end.t), y(end.pv), 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
       const nearStart = end.t < dur / 2;
       ctx.textAlign = nearStart ? "left" : "right";
       haloText(labelText,
@@ -403,12 +415,15 @@ function drawChart(): void {
   }
   // Setpoint: dark, thick dashed line above the band, labelled at right.
   const spPts = history.length
-    ? [...history.map((pt) => ({ t: pt.t, v: pt.sp })), { t: dur, v: finite(state.sp) }]
-    : [{ t: 0, v: finite(state.sp) }, { t: dur, v: finite(state.sp) }];
+    ? history.map((pt) => ({ t: pt.t, v: pt.sp }))
+    : [{ t: 0, v: finite(state.sp) }];
   trace(spPts, INK, 2.6, [8, 4], 0.9);
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(x(elapsedT), y(state.sp), 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.font = "800 11px Inter, system-ui, sans-serif";
-  ctx.textAlign = "right";
-  haloText("SP", PAD_L + plotW - 8,
+  ctx.textAlign = "left";
+  haloText("SP", Math.min(x(elapsedT) + 8, PAD_L + plotW - 24),
     clamp(y(state.sp) - 7, padT + 12, padT + plotH - 4), INK);
   trace(history.map((pt) => ({ t: pt.t, v: pt.pv })), INK, 2.6, []);
   if (history.length) {
@@ -423,7 +438,7 @@ function drawMvStrip(): void {
   const setup = setupCanvas("mv-chart");
   if (!setup) return;
   const { ctx, w, h } = setup;
-  const padT = 8, padB = 18;
+  const padT = 6, padB = 14;
   const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
   const dur = Math.max(1, finite(state.durationS, 90));
   const x = (t: number): number => PAD_L + clamp(t / dur, 0, 1) * plotW;
@@ -456,12 +471,20 @@ function drawMvStrip(): void {
   line((pt) => pt.stem, AMBER, 4.5);
   line((pt) => pt.demand, CRIMSON, 2.4, -2);
   if (history.length) {
+    const first = history[0];
+    for (const [v, colour, dy] of [
+      [first.stem, AMBER, 0], [first.demand, CRIMSON, -2],
+    ] as const) {
+      ctx.fillStyle = colour;
+      ctx.beginPath(); ctx.arc(Math.max(PAD_L + 5, x(first.t)), y(v) + dy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = WHITE; ctx.lineWidth = 1.8; ctx.stroke();
+    }
     const last = history[history.length - 1];
     for (const [v, colour, dy] of [
       [last.stem, AMBER, 0], [last.demand, CRIMSON, -2],
     ] as const) {
       ctx.fillStyle = colour;
-      ctx.beginPath(); ctx.arc(x(last.t), y(v) + dy, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(Math.max(PAD_L + 5, x(last.t)), y(v) + dy, 4, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = WHITE; ctx.lineWidth = 1.8; ctx.stroke();
     }
   }
@@ -503,10 +526,14 @@ function render(): void {
     const [pid, mpc] = ensureGhosts();
     $("ghost-manual").textContent =
       `You so far: ${fmt(Math.round(finite(state.score)), 0)} pts`;
-    $("ghost-pid").textContent =
-      `PID final benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`;
-    $("ghost-mpc").textContent =
-      `MPC final benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`;
+    // Final benchmark scores stay hidden until the run is finished.
+    const revealed = phase === "finished";
+    $("ghost-pid").textContent = revealed
+      ? `PID final benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`
+      : "PID benchmark — score revealed at finish";
+    $("ghost-mpc").textContent = revealed
+      ? `MPC final benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`
+      : "MPC benchmark — score revealed at finish";
   }
 
   const pill = $("safety-pill");

@@ -314,3 +314,42 @@ body {
   #mode-row { width: 216px; }
   #mode-row .deck-label { white-space: normal; line-height: 1.3; }
 }
+
+/* ---------- Exit-gate fix: 1280x720 geometry budget ----------
+   720 total = 20 app padding + 58 HUD + 20 gaps + stage + deck.
+   Deck sizes to content (~112); stage gets the rest (~510, panel
+   content ~486). Trend column: head 40 + briefing <=50 + disclosure
+   <=58 + banner 22 + mv-strip 14 + mv-chart 56 + ghost-row 22 +
+   legend 20 + 8 gaps x 4 = <=314 reserved; #chart flexes into the
+   remainder (>=120) instead of a fixed height pushing the legend
+   out of the panel. Legend and MV strip are flex:none, always inside. */
+@media (min-width: 1025px) {
+  #trend-panel { gap: 4px; overflow: hidden; }
+  #unit-head { gap: 16px; flex: none; }
+  #unit-head > div:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  #unit-title { font-size: 19px; }
+  #readouts { gap: 7px; }
+  .readout { min-width: 88px; padding: 4px 8px; }
+  .readout strong { font-size: 16px; }
+  #briefing { min-height: 0; font-size: 12.5px; line-height: 1.35; flex: none; }
+  #mpc-disclosure { min-height: 0; font-size: 11.5px; line-height: 1.3; padding: 5px 9px; flex: none; }
+  #banner { min-height: 22px; font-size: 13px; padding: 3px 10px; }
+  #chart { flex: 1 1 auto; height: auto; min-height: 96px; }
+  #mv-strip { flex: none; font-size: 11px; line-height: 1.25; }
+  #mv-chart { height: 56px; min-height: 56px; flex: none; }
+  #ghost-row { min-height: 22px; flex: none; }
+  #chart-legend { flex: none; min-height: 20px; padding-bottom: 0; }
+  #deck { height: auto; min-height: 0; padding: 8px 16px 7px; }
+  .slider-head { min-height: 0; }
+  .slider-note { font-size: 11.5px; line-height: 1.25; }
+  #slider-wrap { height: 36px; }
+  #demand { height: 36px; }
+  .slider-scale { line-height: 1.3; }
+}
+/* Ghost legend swatches: visibly different at small size —
+   PID grey long-dash, MPC black dotted, both wider than other swatches. */
+#chart-legend .swatch.pid-ghost, #chart-legend .swatch.mpc-ghost {
+  width: 30px; height: 5px;
+}
+.swatch.pid-ghost { background: repeating-linear-gradient(90deg, var(--grey-700) 0 11px, transparent 11px 16px); }
+.swatch.mpc-ghost { background: repeating-linear-gradient(90deg, var(--black) 0 3px, transparent 3px 8px); }

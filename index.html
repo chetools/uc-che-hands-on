@@ -54,7 +54,7 @@
         <strong>Fair-play disclosure:</strong> the MPC knows the reactor model and sees
         disturbances coming before they hit. You and the PID do not — you only see the
         temperature as it moves. That information gap is the lesson of this unit.<br>
-        <span class="disclosure-detail">PID: reverse-acting, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
+        <span class="disclosure-detail">PID: coolant demand rises as temperature rises, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
         MPC: 30 s horizon, re-optimised every 1 s, demand constrained 0–100%, minimises temperature error + move suppression
         with a safety barrier inside the 338/382 K trips.</span>
       </p>
@@ -68,8 +68,8 @@
       <canvas id="mv-chart" aria-label="Manipulated variable history: demand against actual stem or power, same time axis as the trend"></canvas>
       <div id="ghost-row">
         <span class="ghost-chip manual" id="ghost-manual">You so far: 0 pts</span>
-        <span class="ghost-chip pid" id="ghost-pid">PID final benchmark: — pts</span>
-        <span class="ghost-chip mpc" id="ghost-mpc">MPC final benchmark: — pts</span>
+        <span class="ghost-chip pid" id="ghost-pid">PID benchmark — score revealed at finish</span>
+        <span class="ghost-chip mpc" id="ghost-mpc">MPC benchmark — score revealed at finish</span>
         <span class="ghost-note">Same seed · previews reveal with elapsed time.</span>
       </div>
       <div id="chart-legend">
