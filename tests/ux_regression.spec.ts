@@ -273,9 +273,10 @@ test("REG-UC-037 setpoint and band drawn only to elapsed time", () => {
 test("REG-UC-038 U3 briefing warns feed disturbances will hit", () => {
   assert.match(uiAll, /Feed disturbances will hit during the run/);
 });
-test("REG-UC-039 benchmark scores hidden until run finished", () => {
-  assert.match(uiAll, /PID benchmark — score revealed at finish/);
-  assert.match(uiAll, /MPC benchmark — score revealed at finish/);
+test("REG-UC-039 final benchmark scores hidden until run finished, pace visible", () => {
+  assert.match(uiAll, /PID final benchmark:/);
+  assert.match(uiAll, /MPC final benchmark:/);
+  assert.match(uiAll, /PID so far:/);
   assert.match(uiAll, /const revealed = phase === "finished";/);
 });
 test("REG-UC-040 ghost labels gated to 15s, distinct legend swatches", () => {
@@ -316,7 +317,7 @@ test("REG-UC-046 U2 pipe slices from delay buffer, no cosmetic sine wave", () =>
 test("REG-UC-047 CSTR inventory + heat balance bars + disturbance lamp", () => {
   assert.match(uiAll, /caMolPerL/);
   assert.match(uiAll, /heatGenKPerS/);
-  assert.match(uiAll, /heat gen vs removal \(K\/s\)/);
+  assert.match(uiAll, /GEN − REM = /);
   assert.match(uiAll, /m-disturbance/);
   assert.match(uiAll, /disturbanceActive/);
 });
@@ -348,5 +349,97 @@ test("REG-UC-051 post-run engineering scorecard fields", () => {
 });
 test("REG-UC-052 U2 no low trip drawn (tripLow -Infinity filtered)", () => {
   assert.match(uiAll, /\[state\.tripHigh, state\.tripLow\]\.filter\(Number\.isFinite\)/);
-  assert.match(uiAll, /no low trip \(cold costs score, not safety\)/);
+  assert.match(uiAll, /No low trip — heater off cools toward 20 °C ambient/);
+});
+
+// --- M2 iteration-1 dual-persona ratchet: REG-UC-053..070.
+test("REG-UC-053 tank SP line tracks current setpoint with value label", () => {
+  assert.match(uiAll, /SP dashed line tracks the CURRENT setpoint/);
+  assert.match(uiAll, /spLabel\.textContent = `SP \$\{fmt\(state\.sp/);
+});
+test("REG-UC-054 U1 rate labels in reserved rows", () => {
+  assert.match(uiAll, /id="m-inflow-rate" x="16" y="150"/);
+  assert.match(uiAll, /id="m-net-rate" x="16" y="362"/);
+  assert.match(uiAll, /id="m-outflow-rate" x="306" y="362"/);
+});
+test("REG-UC-055 CSTR mimic relayout cells", () => {
+  assert.match(uiAll, /id="m-imbalance" x="170" y="362"/);
+  assert.match(uiAll, /id="m-heat-gen" x="100" y="308"/);
+  assert.match(uiAll, /More coolant → temperature falls", "middle", INK, 12\.5, 700/);
+});
+test("REG-UC-056 scorecard below banner, PV clipping indicator", () => {
+  assert.match(uiAll, /#scorecard \{ top: 138px;/);
+  assert.match(uiAll, /off-scale\)/);
+  assert.match(uiAll, /Trace clipping indicator/);
+});
+test("REG-UC-057 slider focus ring on thumb, help one line", () => {
+  assert.match(uiAll, /#demand:focus-visible \{ outline: none; \}/);
+  assert.match(uiAll, /#demand:focus-visible::-webkit-slider-thumb/);
+  assert.match(uiAll, /\.slider-note \{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; \}/);
+});
+test("REG-UC-058 opponent pace so-far chips, drawer controller audit", () => {
+  assert.match(uiAll, /PID so far: \$\{ghostScoreSoFar/);
+  assert.match(uiAll, /MPC so far: \$\{ghostScoreSoFar/);
+  assert.match(uiAll, /PID form: u\(%\) = 50 \+ Kp·e/);
+  assert.match(uiAll, /move penalty 0\.002·Δmove²/);
+  assert.match(uiAll, /Preview extent: the feed analyzer/);
+});
+test("REG-UC-059 SP schedule preview drawn faint, legend present", () => {
+  assert.match(uiAll, /SP schedule \(known\)/);
+  assert.match(uiAll, /SP schedule preview: the schedule is known/);
+  assert.match(uiAll, /spSchedule/);
+});
+test("REG-UC-060 pipe heat front strong scale, imbalance/CA arrows", () => {
+  assert.match(uiAll, /Strong temperature-proxy scale/);
+  assert.match(uiAll, /GEN − REM = /);
+  assert.match(uiAll, /caArrow/);
+});
+test("REG-UC-061 ready state emphasised Start", () => {
+  assert.match(uiAll, /▶ Start run/);
+  assert.match(uiAll, /#btn-start\.ready/);
+  assert.match(uiAll, /Ready — read the mission/);
+});
+test("REG-UC-062 tripped colours crimson fill and PV chip", () => {
+  assert.match(uiAll, /level\.setAttribute\("fill", state\.tripped \? CRIMSON/);
+  assert.match(uiAll, /state\.tripped \? "tripped"/);
+  assert.match(uiAll, /\.readout strong\.tripped \{ color: var\(--crimson\); \}/);
+});
+test("REG-UC-063 practice flag pause/speed/same-seed retry", () => {
+  assert.match(uiAll, /Practice — rehearsed/);
+  assert.match(uiAll, /Scored attempt/);
+  assert.match(uiAll, /phase === "finished" && seedMode === "benchmark"\) practice = true/);
+  assert.match(uiAll, /if \(speed !== 1\) practice = true/);
+});
+test("REG-UC-064 objective disclosure drawer and scorecard", () => {
+  assert.match(uiAll, /score is time-in-band only/);
+  assert.match(uiAll, /valve travel\/overshoot reported unscored/);
+  assert.match(uiAll, /not the identical objective/);
+  assert.match(uiAll, /Time-in-band only; valve travel\/overshoot unscored/);
+});
+test("REG-UC-065 drawer equations and parameters per unit", () => {
+  assert.match(uiAll, /k0 = 1\.3431e8 \/s, Ea\/R = 8000 K/);
+  assert.match(uiAll, /ΔTad = 150 K·L\/mol, τr = 60 s/);
+  assert.match(uiAll, /Tf = 320 K, Tc = 300 K/);
+  assert.match(uiAll, /θ = 6\.5 s/);
+  assert.match(uiAll, /dh\/dt = inflow − outflow/);
+});
+test("REG-UC-066 disturbance names and CA arrow", () => {
+  assert.match(uiAll, /FEED CONC\. DISTURBANCE/);
+  assert.match(uiAll, /OUTFLOW DISTURBANCE/);
+  assert.match(uiAll, /INLET DISTURBANCE/);
+});
+test("REG-UC-067 U2 no low trip explicit copy", () => {
+  assert.match(uiAll, /No low trip — heater off cools toward 20 °C ambient; only high trip 95 °C ends run/);
+});
+test("REG-UC-068 U4 slider geometry reserved, chips cannot push legend", () => {
+  assert.match(uiAll, /#mode-row \{ width: 216px; flex: none; \}/);
+  assert.match(uiAll, /#ghost-row \{ flex-wrap: nowrap; overflow: hidden; \}/);
+});
+test("REG-UC-069 keyboard hint terminology per unit", () => {
+  assert.match(uiAll, /arrow keys nudge power/);
+  assert.match(uiAll, /arrow keys nudge demand/);
+});
+test("REG-UC-070 selector You drive / PID drives / MPC drives", () => {
+  assert.match(uiAll, /\["manual", "You drive"\], \["pid", "PID drives"\], \["mpc", "MPC drives"\]/);
+  assert.match(uiAll, /drives — slider locked\. Switching driver resets the run\./);
 });

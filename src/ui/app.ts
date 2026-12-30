@@ -4,7 +4,7 @@
  * and the sync seam. All formatting/rounding happens here, at the render
  * boundary; the solver stays pure. No external assets.
  */
-import { createUnit, stepUnit, UNIT_INFO } from "../solver/units.ts";
+import { createUnit, stepUnit, UNIT_INFO, DESIGN } from "../solver/units.ts";
 import type { UnitId, UnitState } from "../solver/units.ts";
 import { createLocalSync } from "../sync/classroomSync.ts";
 
@@ -34,6 +34,7 @@ let scorecardDismissed = false;
 let prevInSpec = true;
 let prevDisturbance = false;
 let audioCtx: AudioContext | null = null;
+let practice = false; // rehearsed run: paused, speed != 1x, or reset after finish on same seed
 
 const MISSION: Record<UnitId, string> = {
   1: "Mission: keep the level in the green band — brake early, the stem lags your demand.",
@@ -41,11 +42,13 @@ const MISSION: Record<UnitId, string> = {
   3: "Mission: hold 360 K with coolant — hotter reacts faster; more coolant, temperature falls.",
   4: "Mission: Stage 1 beat the PID, then Stage 2 face the MPC — same reactor, same disturbances.",
 };
+const OBJECTIVE =
+  " Objective disclosure: the score is time-in-band only (10 pts/s); valve travel and overshoot are reported on the scorecard but unscored.";
 const DRAWER: Record<UnitId, string> = {
-  1: "Under the hood: dh/dt = inflow − outflow (accumulation). Inflow = 3.0 %/s × stem/100; demand reaches the stem through three 0.55 s lags + 10 %/s slew (mean lag 1.65 s). Band = setpoint ±3 %; trips 0 % / 100 %. Score 10 pts/s in band.",
-  2: "Under the hood: outlet lags heater power with plug-flow transport dead time 6.5 s plus thermal lag τ = 18 s; Tss = 20 + 90 × power/100 + disturbance (°C). Heater actuator lag ~1.65 s mean is separate from pipe dead time. Band ±2 °C; high trip 95 °C, no low trip (cold costs score, not safety). Pipe slices show the real delay buffer, heater inlet → sensor.",
-  3: "Under the hood: coupled CSTR, residence time 60 s, k = k0·exp(−Ea/RT) with k0 = 1.3431e8 /s, Ea/R = 8000 K. Operating point 360 K, CA = 0.357 mol/L, stem 50 % is open-loop unstable (eigenvalue +0.026 /s). Heat generation vs removal bars are in K/s; balance means dT/dt ≈ 0. Band ±3 K; trips 382 K runaway / 338 K quench.",
-  4: "Under the hood: same CSTR and seeded disturbances for Manual, PID and MPC. PID reacts to error only. MPC re-optimises a 30 s horizon every 1 s over the nonlinear model + actuator lag/slew, demand 0–100 %, safety barrier inside 338/382 K, with an upstream feed-concentration analyzer previewing feed disturbances. Its predicted path is drawn 30 s ahead. Benchmark traces reveal only to elapsed time; scores reveal at finish.",
+  1: "Under the hood: dh/dt = inflow − outflow (accumulation), inflow = 3.0 %/s × stem/100, base outflow 0.90 %/s with seeded steps at 22/52/74 s. Demand reaches the stem through three 0.55 s lags + 10 %/s slew (mean lag 1.65 s). SP schedule 45→58 % at 5 s →42 % at 43 s →54 % at 65 s (drawn faint on the chart — known to you). Band = setpoint ±3 %; trips 0 % / 100 %." + OBJECTIVE,
+  2: "Under the hood: plug-flow transport dead time θ = 6.5 s feeding a first-order lag τ = 18 s: τ·dT/dt = Tss − T, Tss = 20 + 90 × power/100 + disturbance (°C); gain 0.9 °C per heater-%, ambient 20 °C. Heater actuator lag ~1.65 s mean is separate from pipe dead time. SP schedule 60→74 °C at 5 s →62 °C at 60 s (drawn faint — known to you). Band ±2 °C. No low trip — heater off cools toward 20 °C ambient; only high trip 95 °C ends run (cold costs score, not safety). Pipe slices show the real delay buffer, heater inlet → sensor; slice colour is the heater power in transit." + OBJECTIVE,
+  3: "Under the hood: coupled CSTR dCA/dt = (CAf·f − CA)/τr − k(T)·CA, dT/dt = (Tf − T)/τr + ΔTad·k(T)·CA − β·(stem/100)·(T − Tc), with k(T) = k0·exp(−Ea/R/T), k0 = 1.3431e8 /s, Ea/R = 8000 K (k(360 K) = 0.03 /s), ΔTad = 150 K·L/mol, τr = 60 s, CAf = 1.0 mol/L, Tf = 320 K, Tc = 300 K, β = 0.031349 /s. Operating point 360 K, CA = 0.357 mol/L (64 % conversion), stem 50 % is open-loop unstable (eigenvalue +0.026 /s). SP 360→364 K at 55 s (drawn faint — known to you). Heat generation vs removal bars are in K/s; equal bars means dT/dt ≈ 0. Band ±3 K; trips 382 K runaway / 338 K quench." + OBJECTIVE,
+  4: "Under the hood: same CSTR, kinetics and seeded disturbances as Unit 3 (k0 = 1.3431e8 /s, Ea/R = 8000 K, ΔTad = 150 K·L/mol, τr = 60 s, Tf = 320 K, Tc = 300 K, operating point 360 K / CA 0.357 mol/L / stem 50 %). PID reacts to error only and is tuned for tracking. MPC re-optimises a 30 s horizon every 1 s over the nonlinear model + actuator lag/slew, demand 0–100 %, safety barrier inside 338/382 K, with an upstream feed-concentration analyzer previewing feed disturbances over the full horizon. Its predicted path is drawn 30 s ahead. Benchmark traces reveal only to elapsed time; opponent pace chips show score-so-far, final scores reveal at finish. Objective disclosure: your score is time-in-band only (10 pts/s), valve travel/overshoot reported unscored; the MPC minimises temperature error + move penalty 0.002·Δmove² — not the identical objective — while the PID is tuned for tracking, so neither opponent optimises your exact score.",
 };
 
 /* Web Audio cues: created only after a user gesture, headless-safe. */
@@ -128,9 +131,9 @@ const label = (x: number, y: number, text: string, anchor = "start", colour = GR
 const arrow = (x: number, y: number, deg: number): string =>
   `<path d="M -7 -6 L 8 0 L -7 6 Z" fill="${INK}" transform="translate(${x} ${y}) rotate(${deg})"/>`;
 
-const disturbanceLamp = (x: number, y: number): string =>
+const disturbanceLamp = (x: number, y: number, name: string): string =>
   `<g id="m-disturbance" opacity="0.25"><circle cx="${x}" cy="${y}" r="6" fill="${GREY}"/>` +
-  `<text x="${x + 10}" y="${y + 4}" font-size="10" font-weight="700" fill="${GREY}">DISTURBANCE</text></g>`;
+  `<text x="${x + 10}" y="${y + 4}" font-size="10" font-weight="700" fill="${GREY}">${name}</text></g>`;
 
 function valveSvg(x: number, y: number, id: string): string {
   return `<g stroke="${INK}" stroke-width="2" fill="${WHITE}">
@@ -142,24 +145,24 @@ function valveSvg(x: number, y: number, id: string): string {
 
 function tankMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Tank with inflow valve and outflow">
-    ${label(16, 42, "INFLOW")}
-    ${pipe("M 16 84 L 200 84 L 200 114")}
-    ${arrow(34, 84, 0)}${arrow(200, 108, 90)}
+    ${disturbanceLamp(150, 24, "OUTFLOW DISTURBANCE")}
+    ${label(16, 30, "INFLOW")}
+    ${pipe("M 16 84 L 205 84 L 205 114")}
+    ${arrow(34, 84, 0)}${arrow(205, 108, 90)}
     ${valveSvg(76, 84, "m-valve-label")}
-    <rect x="120" y="120" width="160" height="210" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
-    <rect id="m-level" x="123" y="230" width="154" height="97" fill="${EMERALD}" opacity="0.55"/>
-    <line id="m-sp-line" x1="112" y1="220" x2="288" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
-    <text id="m-sp-label" x="108" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
-    ${label(200, 140, "100% TRIP", "middle", CRIMSON, 12, 700)}
-    ${label(112, 336, "0% TRIP", "end", CRIMSON, 12, 700)}
-    <text id="m-pv-label" x="200" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
-    ${pipe("M 280 302 L 302 302 L 302 328")}
-    ${arrow(302, 326, 90)}
-    ${label(306, 352, "OUTFLOW (disturbance)", "end")}
-    ${disturbanceLamp(196, 42)}
-    <text id="m-inflow-rate" x="16" y="128" font-size="12" font-weight="700" fill="${INK}">in — %/s</text>
-    <text id="m-outflow-rate" x="306" y="368" text-anchor="end" font-size="12" font-weight="700" fill="${INK}">out — %/s</text>
-    <text id="m-net-rate" x="16" y="352" font-size="12" font-weight="800" fill="${INK}">net — %/s</text>
+    <rect x="130" y="120" width="150" height="200" fill="${SURFACE}" stroke="${INK}" stroke-width="3"/>
+    <rect id="m-level" x="133" y="230" width="144" height="87" fill="${EMERALD}" opacity="0.55"/>
+    <line id="m-sp-line" x1="126" y1="230" x2="286" y2="230" stroke="${INK}" stroke-width="2.5" stroke-dasharray="7 5"/>
+    <text id="m-sp-label" x="122" y="234" text-anchor="end" font-size="11" font-weight="700" fill="${INK}">SP 45%</text>
+    ${label(205, 142, "100% TRIP", "middle", CRIMSON, 12, 700)}
+    <text id="m-pv-label" x="205" y="166" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
+    ${pipe("M 280 290 L 302 290 L 302 314")}
+    ${arrow(302, 312, 90)}
+    <text id="m-inflow-rate" x="16" y="150" font-size="12" font-weight="700" fill="${INK}">in — %/s</text>
+    ${label(122, 338, "0% TRIP", "end", CRIMSON, 12, 700)}
+    ${label(306, 338, "OUTFLOW (disturbance)", "end")}
+    <text id="m-net-rate" x="16" y="362" font-size="12" font-weight="800" fill="${INK}">net — %/s</text>
+    <text id="m-outflow-rate" x="306" y="362" text-anchor="end" font-size="12" font-weight="700" fill="${INK}">out — %/s</text>
   </svg>`;
 }
 
@@ -189,56 +192,61 @@ function thermalMimic(): string {
     ${label(75, 288, "heater lag ~1.65 s", "middle", GREY, 11)}
     <path d="M 122 262 L 122 272 L 292 272 L 292 262" fill="none" stroke="${GREY}" stroke-width="2"/>
     ${label(207, 308, "6.5 s transport dead time", "middle", GREY, 11)}
-    ${disturbanceLamp(16, 42)}
+    ${disturbanceLamp(16, 30, "INLET DISTURBANCE")}
     <text id="m-pv-label" x="160" y="332" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">outlet —</text>
   </svg>`;
 }
 
 function cstrMimic(): string {
   return `<svg viewBox="0 0 320 370" role="img" aria-label="Exothermic reactor with cooling jacket">
-    ${label(160, 44, "More coolant → temperature falls", "middle", INK, 12.5, 700)}
-    ${label(16, 76, "FEED")}
-    ${label(304, 76, "PRODUCT", "end")}
-    ${pipe("M 16 92 L 140 92 L 140 116")}
-    ${arrow(52, 92, 0)}${arrow(140, 110, 90)}
-    ${pipe("M 190 116 L 190 92 L 302 92")}
-    ${arrow(262, 92, 0)}
-    <rect x="104" y="118" width="120" height="196" rx="24" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
-    <rect id="m-glow" x="116" y="130" width="96" height="172" rx="16" fill="${AMBER}" opacity="0.35"/>
-    <rect x="116" y="130" width="96" height="172" rx="16" fill="none" stroke="${INK}" stroke-width="3"/>
+    ${label(160, 26, "More coolant → temperature falls", "middle", INK, 12.5, 700)}
+    ${disturbanceLamp(16, 50, "FEED CONC. DISTURBANCE")}
+    ${label(16, 84, "FEED")}
+    ${label(304, 84, "PRODUCT", "end")}
+    ${pipe("M 16 100 L 140 100 L 140 122")}
+    ${arrow(52, 100, 0)}${arrow(140, 116, 90)}
+    ${pipe("M 190 126 L 190 100 L 302 100")}
+    ${arrow(262, 100, 0)}
+    <rect x="108" y="126" width="112" height="170" rx="24" fill="${SURFACE}" stroke="${GREY}" stroke-width="9"/>
+    <rect id="m-glow" x="120" y="138" width="88" height="146" rx="16" fill="${AMBER}" opacity="0.35"/>
+    <rect x="120" y="138" width="88" height="146" rx="16" fill="none" stroke="${INK}" stroke-width="3"/>
     <g id="m-agitator" stroke="${INK}" stroke-width="4">
-      <line x1="164" y1="118" x2="164" y2="272"/>
-      <line x1="134" y1="256" x2="194" y2="256"/>
-      <line x1="140" y1="272" x2="188" y2="272"/>
+      <line x1="164" y1="126" x2="164" y2="262"/>
+      <line x1="136" y1="246" x2="192" y2="246"/>
+      <line x1="142" y1="262" x2="186" y2="262"/>
     </g>
-    <rect x="112" y="138" width="104" height="66" rx="8" fill="${WHITE}" opacity="0.92"/>
-    <text id="m-pv-label" x="164" y="160" text-anchor="middle" font-size="16" font-weight="800" fill="${INK}">—</text>
-    ${label(164, 176, "REACTOR TEMP", "middle", GREY, 10)}
-    <text id="m-ca-label" x="164" y="194" text-anchor="middle" font-size="11.5" font-weight="700" fill="${INK}">CA — mol/L · conv —%</text>
-    ${pipe("M 224 158 L 270 158 L 270 328", LGREY)}
-    ${arrow(270, 326, 90)}
-    ${label(304, 352, "JACKET OUT", "end")}
-    ${label(16, 300, "COOLANT")}
-    ${pipe("M 14 336 L 140 336 L 140 316")}
-    ${arrow(104, 336, 0)}${arrow(140, 320, -90)}
-    ${valveSvg(58, 336, "m-valve-label")}
-    ${disturbanceLamp(16, 44)}
-    ${label(112, 330, "GEN", "end", GREY, 10, 700)}
-    <rect x="116" y="321" width="120" height="10" fill="${GREY}" opacity="0.18"/>
-    <rect id="m-heat-gen" x="116" y="321" width="60" height="10" fill="${CRIMSON}"/>
-    <text id="m-heat-gen-val" x="240" y="330" font-size="11" font-weight="700" fill="${INK}">— K/s</text>
-    ${label(112, 348, "REM", "end", GREY, 10, 700)}
-    <rect x="116" y="339" width="120" height="10" fill="${GREY}" opacity="0.18"/>
-    <rect id="m-heat-rem" x="116" y="339" width="60" height="10" fill="${EMERALD}"/>
-    <text id="m-heat-rem-val" x="240" y="348" font-size="11" font-weight="700" fill="${INK}">— K/s</text>
-    ${label(176, 364, "heat gen vs removal (K/s) — equal bars, steady T", "middle", GREY, 10)}
+    <rect x="118" y="146" width="92" height="58" rx="8" fill="${WHITE}" opacity="0.94"/>
+    <text id="m-pv-label" x="164" y="168" text-anchor="middle" font-size="16" font-weight="800" fill="${INK}">—</text>
+    ${label(164, 184, "REACTOR TEMP", "middle", GREY, 10)}
+    <text id="m-ca-label" x="164" y="200" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}">CA — mol/L</text>
+    ${pipe("M 220 170 L 252 170 L 252 326", LGREY)}
+    ${arrow(252, 324, 90)}
+    ${label(304, 350, "JACKET OUT", "end")}
+    ${label(16, 272, "COOLANT")}
+    ${pipe("M 14 292 L 124 292 L 124 284")}
+    ${arrow(96, 292, 0)}${arrow(124, 286, -90)}
+    <g stroke="${INK}" stroke-width="2" fill="${WHITE}">
+      <path d="M 36 281 L 68 303 L 68 281 L 36 303 Z"/>
+      <line x1="52" y1="292" x2="52" y2="266"/>
+      <path d="M 38 266 A 14 10 0 0 1 66 266 Z" fill="${LGREY}"/>
+    </g>
+    <text id="m-valve-label" x="52" y="326" text-anchor="middle" font-size="12" fill="${INK}">stem —</text>
+    ${label(96, 318, "GEN", "end", GREY, 10, 700)}
+    <rect x="100" y="308" width="118" height="10" fill="${GREY}" opacity="0.18"/>
+    <rect id="m-heat-gen" x="100" y="308" width="59" height="10" fill="${CRIMSON}"/>
+    <text id="m-heat-gen-val" x="222" y="318" font-size="11" font-weight="700" fill="${INK}">— K/s</text>
+    ${label(96, 340, "REM", "end", GREY, 10, 700)}
+    <rect x="100" y="330" width="118" height="10" fill="${GREY}" opacity="0.18"/>
+    <rect id="m-heat-rem" x="100" y="330" width="59" height="10" fill="${EMERALD}"/>
+    <text id="m-heat-rem-val" x="222" y="340" font-size="11" font-weight="700" fill="${INK}">— K/s</text>
+    <text id="m-imbalance" x="170" y="362" text-anchor="middle" font-size="10.5" font-weight="700" fill="${GREY}">GEN − REM = — K/s</text>
   </svg>`;
 }
 
 const MIMICS: Record<UnitId, () => string> = { 1: tankMimic, 2: thermalMimic, 3: cstrMimic, 4: cstrMimic };
 const CAPTIONS: Record<UnitId, string> = {
   1: "In − Out = Accumulation. The stem lags your demand — brake early, overflow ends the run.",
-  2: "Two delays stack: heater power lags your slider (~1.65 s mean), then the heat needs 6.5 s to travel the pipe. Small moves, then wait.",
+  2: "Slice colour = heater power in transit — watch the heat front travel. Correct once, then wait out the 6.5 s dead time.",
   3: "Hotter reacts faster, which makes it hotter. More coolant → temperature falls; coolant is your only brake — quench ends the run too.",
   4: "Same reactor, same disturbances, three controllers. Benchmark traces reveal only as far as you have run — no future is shown. Watch what knowing the future is worth.",
 };
@@ -256,13 +264,21 @@ function updateMimic(): void {
   const pvLabel = document.getElementById("m-pv-label");
   if (unit === 1) {
     const level = document.getElementById("m-level");
-    const h = clamp(pv, 0, 100) / 100 * 204;
-    if (level) { level.setAttribute("y", String(327 - h)); level.setAttribute("height", String(h)); }
-    const spY = 327 - clamp(state.sp, 0, 100) / 100 * 204;
+    const h = clamp(pv, 0, 100) / 100 * 194;
+    if (level) {
+      level.setAttribute("y", String(317 - h)); level.setAttribute("height", String(h));
+      level.setAttribute("fill", state.tripped ? CRIMSON : EMERALD);
+      level.setAttribute("opacity", state.tripped ? "0.85" : "0.55");
+    }
+    // SP dashed line tracks the CURRENT setpoint (steps at 5/43/65 s).
+    const spY = 317 - clamp(state.sp, 0, 100) / 100 * 194;
     const spLine = document.getElementById("m-sp-line");
     if (spLine) { spLine.setAttribute("y1", String(spY)); spLine.setAttribute("y2", String(spY)); }
     const spLabel = document.getElementById("m-sp-label");
-    if (spLabel) spLabel.setAttribute("y", String(spY + 4));
+    if (spLabel) {
+      spLabel.setAttribute("y", String(spY + 4));
+      spLabel.textContent = `SP ${fmt(state.sp, 0, "%")}`;
+    }
     if (pvLabel) pvLabel.textContent = `level ${fmt(pv, 1, "%")}`;
     const setText = (id: string, text: string): void => {
       const el = document.getElementById(id); if (el) el.textContent = text;
@@ -278,8 +294,9 @@ function updateMimic(): void {
     const profile = state.pipeProfilePct ?? [];
     document.querySelectorAll(".m-pipe-seg").forEach((seg, i) => {
       const pct = clamp(finite(profile[i], 0), 0, 100);
-      seg.setAttribute("fill", pct > 72 ? CRIMSON : pct > 42 ? AMBER : pct > 18 ? LGREY : SURFACE);
-      seg.setAttribute("opacity", String(0.35 + 0.65 * pct / 100));
+      // Strong temperature-proxy scale: the heat front must read travelling.
+      seg.setAttribute("fill", pct > 62 ? CRIMSON : pct > 46 ? AMBER : pct > 32 ? DGREY : pct > 16 ? LGREY : SURFACE);
+      seg.setAttribute("opacity", String(0.6 + 0.4 * pct / 100));
     });
     if (pvLabel) pvLabel.textContent = `outlet ${fmt(pv, 1)} ${state.pvUnit}`;
   } else {
@@ -287,25 +304,33 @@ function updateMimic(): void {
     const danger = clamp((pv - state.bandHigh) / Math.max(1, state.tripHigh - state.bandHigh), 0, 1);
     const cold = clamp((state.bandLow - pv) / Math.max(1, state.bandLow - state.tripLow), 0, 1);
     if (glow) {
-      glow.setAttribute("fill", danger > 0.05 ? CRIMSON : cold > 0.05 ? LGREY : state.inSpec ? EMERALD : AMBER);
-      glow.setAttribute("opacity", String(0.3 + 0.55 * Math.max(danger, cold, state.inSpec ? 0.25 : 0.4)));
+      glow.setAttribute("fill", state.tripped ? CRIMSON : danger > 0.05 ? CRIMSON : cold > 0.05 ? LGREY : state.inSpec ? EMERALD : AMBER);
+      glow.setAttribute("opacity", String(state.tripped ? 0.9 : 0.3 + 0.55 * Math.max(danger, cold, state.inSpec ? 0.25 : 0.4)));
     }
     const agitator = document.getElementById("m-agitator");
-    if (agitator) agitator.setAttribute("transform", `rotate(${Math.sin(finite(state.tS) * 3) * 10} 164 220)`);
+    if (agitator) agitator.setAttribute("transform", `rotate(${Math.sin(finite(state.tS) * 3) * 10} 164 230)`);
     if (pvLabel) pvLabel.textContent = `${fmt(pv, 1)} ${state.pvUnit}`;
     const ca = document.getElementById("m-ca-label");
+    const caVal = state.caMolPerL ?? NaN;
+    const caArrow = caVal > 0.362 ? "▲" : caVal < 0.352 ? "▼" : "●";
     if (ca) ca.textContent =
-      `CA ${fmt(state.caMolPerL ?? NaN, 3)} mol/L · conv ${fmt(state.conversionPct ?? NaN, 0, "%")}`;
+      `CA ${fmt(caVal, 3)} mol/L ${caArrow} · conv ${fmt(state.conversionPct ?? NaN, 0, "%")}`;
     const gen = finite(state.heatGenKPerS ?? NaN), rem = finite(state.heatRemKPerS ?? NaN);
-    const scale = 120 / Math.max(0.2, gen, rem);
+    const scale = 118 / Math.max(0.2, gen, rem);
     const genBar = document.getElementById("m-heat-gen");
     const remBar = document.getElementById("m-heat-rem");
-    if (genBar) genBar.setAttribute("width", String(clamp(gen * scale, 0, 120)));
-    if (remBar) remBar.setAttribute("width", String(clamp(rem * scale, 0, 120)));
+    if (genBar) genBar.setAttribute("width", String(clamp(gen * scale, 0, 118)));
+    if (remBar) remBar.setAttribute("width", String(clamp(rem * scale, 0, 118)));
     const genVal = document.getElementById("m-heat-gen-val");
     const remVal = document.getElementById("m-heat-rem-val");
     if (genVal) genVal.textContent = `${fmt(gen, 3)} K/s`;
     if (remVal) remVal.textContent = `${fmt(rem, 3)} K/s`;
+    const imb = document.getElementById("m-imbalance");
+    if (imb) {
+      const d = gen - rem;
+      imb.textContent = `GEN − REM = ${d >= 0 ? "+" : ""}${fmt(d, 3)} K/s ${d > 0.002 ? "▲ T rising" : d < -0.002 ? "▼ T falling" : "= steady T"}`;
+      imb.setAttribute("fill", d > 0.002 ? CRIMSON : d < -0.002 ? DGREY : GREY);
+    }
   }
 }
 
@@ -325,6 +350,24 @@ function ensureGhosts(): Ghost[] {
     return { mode: ghostMode, points, score: finite(s.score), tripped: s.tripped };
   });
   return ghosts;
+}
+
+/** Opponent pace: benchmark score-so-far at elapsed time, integrated
+    from the ghost trace in-band time x 10 pts/s (U4 band = SP ±3 K). */
+function ghostScoreSoFar(ghost: Ghost, elapsedS: number): number {
+  const sched = DESIGN.cstr.spSchedule;
+  const spAt = (t: number): number =>
+    sched.reduce((v, step) => (t >= step.tS ? step.value : v), sched[0].value);
+  let inBandS = 0;
+  for (let i = 1; i < ghost.points.length; i++) {
+    const a = ghost.points[i - 1], b = ghost.points[i];
+    if (a.t >= elapsedS) break;
+    const dt = Math.min(b.t, elapsedS) - a.t;
+    if (dt <= 0) continue;
+    const midPv = (a.pv + b.pv) / 2;
+    if (Math.abs(midPv - spAt((a.t + b.t) / 2)) <= DESIGN.cstr.bandHalfWidthK) inBandS += dt;
+  }
+  return Math.round(inBandS * 10);
 }
 
 /* ---------------- Strip charts ----------------
@@ -392,9 +435,23 @@ function drawChart(): void {
   const bandPts = history.length
     ? history.map((pt) => ({ t: pt.t, sp: pt.sp }))
     : [{ t: 0, sp: finite(state.sp) }];
-  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.24;
-  ctx.fillRect(PAD_L, y(finite(state.sp) + halfBand), plotW, Math.max(3, y(finite(state.sp) - halfBand) - y(finite(state.sp) + halfBand)));
-  ctx.globalAlpha = 0.34;
+  // SP schedule preview: the schedule is known to every controller
+  // (fair), drawn faint across the full duration; the scoring BAND
+  // stays elapsed-only so future band position is not pre-shaded.
+  const sched = (unit === 1 ? DESIGN.unit1.spSchedule
+    : unit === 2 ? DESIGN.unit2.spSchedule : DESIGN.cstr.spSchedule) as readonly { tS: number; value: number }[];
+  ctx.save();
+  ctx.strokeStyle = GREY; ctx.lineWidth = 1.6; ctx.setLineDash([3, 5]); ctx.globalAlpha = 0.75;
+  ctx.beginPath();
+  sched.forEach((step, i) => {
+    const nextT = i + 1 < sched.length ? sched[i + 1].tS : dur;
+    if (i === 0) ctx.moveTo(x(0), y(step.value));
+    else ctx.lineTo(x(step.tS), y(step.value));
+    ctx.lineTo(x(Math.min(nextT, dur)), y(step.value));
+  });
+  ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.34;
   ctx.beginPath();
   bandPts.forEach((pt, i) => {
     const px = x(pt.t), py = y(pt.sp + halfBand);
@@ -538,6 +595,16 @@ function drawChart(): void {
     ctx.fillStyle = state.tripped ? CRIMSON : state.inSpec ? EMERALD : AMBER;
     ctx.beginPath(); ctx.arc(x(last.t), y(last.pv), 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = WHITE; ctx.lineWidth = 2; ctx.stroke();
+    // Trace clipping indicator: PV beyond the axis gets an edge arrow
+    // with its true value; the time axis always spans the full duration.
+    if (last.pv > hi || last.pv < lo) {
+      const above = last.pv > hi;
+      const ey = above ? padT + 12 : padT + plotH - 4;
+      ctx.font = "800 11px Inter, system-ui, sans-serif";
+      ctx.textAlign = "left";
+      haloText(`${above ? "▲" : "▼"} PV ${fmt(last.pv, 1)} ${state.pvUnit} (off-scale)`,
+        Math.min(x(last.t) + 10, PAD_L + plotW - 150), ey, CRIMSON);
+    }
   }
 }
 
@@ -635,7 +702,7 @@ function render(): void {
     `10 pts/s in band · max ${fmt(Math.round(finite(state.durationS) * 10), 0)}`;
   const pvEl = $("pv-value");
   pvEl.textContent = `${fmt(state.pv, 1)} ${state.pvUnit}`;
-  pvEl.className = state.inSpec ? "in-spec" : "out-spec";
+  pvEl.className = state.tripped ? "tripped" : state.inSpec ? "in-spec" : "out-spec";
   $("sp-value").textContent = `${fmt(state.sp, 1)} ${state.pvUnit}`;
   $("band-value").textContent = `${fmt(state.bandLow, 1)}–${fmt(state.bandHigh, 1)} ${state.pvUnit}`;
   $("message").textContent = state.message || "";
@@ -646,14 +713,15 @@ function render(): void {
       `You so far: ${fmt(Math.round(finite(state.score)), 0)} pts`;
     // Final benchmark scores stay hidden until the run is finished.
     const revealed = phase === "finished";
+    // Opponent pace is visible live; FINAL scores reveal only at finish.
     $("ghost-pid").textContent = revealed
       ? `PID final benchmark: ${fmt(Math.round(pid.score), 0)} pts${pid.tripped ? " (tripped)" : ""}`
-      : "PID benchmark — score revealed at finish";
+      : `PID so far: ${ghostScoreSoFar(pid, finite(state.tS))} pts`;
     $("ghost-mpc").textContent = !stage2Unlocked
       ? "MPC — locked: finish Stage 1 to unlock Stage 2"
       : revealed
         ? `MPC final benchmark: ${fmt(Math.round(mpc.score), 0)} pts${mpc.tripped ? " (tripped)" : ""}`
-        : "MPC benchmark — score revealed at finish";
+        : `MPC so far: ${ghostScoreSoFar(mpc, finite(state.tS))} pts`;
   }
 
   const pill = $("safety-pill");
@@ -673,7 +741,7 @@ function render(): void {
     banner.textContent = `Run complete — ${fmt(Math.round(finite(state.score)), 0)} time-in-spec points (${fmt(finite(state.score) / 10, 1)} s in the band). Reset to run it again.`;
   } else if (phase === "idle") {
     banner.className = "show info";
-    banner.textContent = "Read the mission, set your starting demand, then press Start run.";
+    banner.textContent = "Ready — read the mission, set your starting demand, then press ▶ Start run.";
   } else {
     banner.className = ""; banner.textContent = "";
   }
@@ -688,7 +756,7 @@ function render(): void {
   $("demand-label").textContent = deck.demandLabel;
   $("actual-label").textContent = deck.actualLabel;
   $("slider-note").textContent = auto
-    ? `${mode.toUpperCase()} is driving the coolant valve — slider locked. Switch to Manual to take control yourself.`
+    ? `${mode.toUpperCase()} drives the coolant valve — slider locked. Choose "You drive" to take control.`
     : deck.note;
   $("scale-low").textContent = deck.scaleLow;
   $("scale-high").textContent = deck.scaleHigh;
@@ -696,13 +764,19 @@ function render(): void {
   $("demand-value").textContent = fmt(auto ? state.demandPct : demand, 1, "%");
   $("stem-value").textContent = fmt(state.stemPct, 1, "%");
   $("mode-note").textContent = auto
-    ? `${mode.toUpperCase()} controls this run; switching mode resets it. Benchmarks reveal as time passes.`
-    : "You control this run; switching mode resets it. Benchmarks reveal as time passes.";
+    ? `${mode.toUpperCase()} drives — slider locked. Switching driver resets the run.`
+    : "You drive — slider live. Switching driver resets the run.";
 
   setGate("btn-start", phase === "idle" || phase === "paused");
   setGate("btn-pause", phase === "running" || phase === "paused");
   setGate("btn-reset", true);
-  $("btn-start").textContent = phase === "paused" ? "Resume" : "Start run";
+  $("btn-start").textContent = phase === "paused" ? "Resume" : phase === "idle" ? "▶ Start run" : "Start run";
+  $("btn-start").classList.toggle("ready", phase === "idle");
+  const attemptChip = $("attempt-chip");
+  attemptChip.textContent = practice ? "Practice — rehearsed" : "Scored attempt";
+  attemptChip.classList.toggle("practice", practice);
+  $("keyboard-hint").textContent = unit === 2
+    ? "←/→ arrow keys nudge power · 50%" : "←/→ arrow keys nudge demand · 50%";
   $("btn-pause").textContent = phase === "paused" ? "Resume" : "Pause";
   $("gate-hint").textContent =
     phase === "finished" ? "Run finished — Reset starts a fresh run with the same disturbances."
@@ -743,6 +817,8 @@ function render(): void {
       ["Closest trip margin", `${fmt(finite(state.closestTripMargin), 1)} ${state.pvUnit}`],
       ["Peak overshoot beyond band", `${fmt(finite(state.peakOvershoot), 1)} ${state.pvUnit}`],
       ["Seed", `#${currentSeed} (${seedMode})`],
+      ["Attempt", practice ? "Practice — rehearsed (paused, speed changed, or same-seed retry)" : "Scored attempt"],
+      ["Scoring", "Time-in-band only; valve travel/overshoot unscored"],
     ];
     $("scorecard-rows").innerHTML = rows
       .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
@@ -755,7 +831,12 @@ function render(): void {
   drawMvStrip();
 }
 
-function resetRun(): void {
+function resetRun(freshAttempt = false): void {
+  // Resetting after a finished/tripped run on the same seed is a
+  // rehearsed retry; a fresh seed / new unit / new driver is scored.
+  if (freshAttempt) practice = false;
+  else if (phase === "finished" && seedMode === "benchmark") practice = true;
+  else if (seedMode === "fresh") practice = false;
   if (seedMode === "fresh") {
     currentSeed = 1 + Math.floor(Math.random() * 99999);
     ghosts = null;
@@ -822,11 +903,11 @@ function buildSwitchers(): void {
     b.type = "button";
     b.textContent = `Unit ${u}`;
     b.setAttribute("aria-pressed", String(u === unit));
-    b.addEventListener("click", () => { unit = u; if (u !== 4) mode = "manual"; resetRun(); });
+    b.addEventListener("click", () => { unit = u; if (u !== 4) mode = "manual"; resetRun(true); });
     nav.appendChild(b);
   });
   const modes = $("mode-switcher");
-  [["manual", "Manual"], ["pid", "PID"], ["mpc", "MPC"]].forEach(([value, label]) => {
+  [["manual", "You drive"], ["pid", "PID drives"], ["mpc", "MPC drives"]].forEach(([value, label]) => {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label;
@@ -843,7 +924,7 @@ function buildSwitchers(): void {
         $("gate-hint").textContent = `${label} already selected — switching mode resets the run.`;
         return;
       }
-      mode = value; resetRun();
+      mode = value; resetRun(true);
       $("gate-hint").textContent = `Switched to ${label} — run reset. Press Start run.`;
     });
     modes.appendChild(b);
@@ -869,7 +950,7 @@ function wire(): void {
       ? "This run is over — press Reset for a fresh run." : "Already running — Pause freezes the process.";
   });
   $("btn-pause").addEventListener("click", () => {
-    if (phase === "running") phase = "paused";
+    if (phase === "running") { phase = "paused"; practice = true; }
     else if (phase === "paused") phase = "running";
     else { $("gate-hint").textContent = "Nothing to pause yet — press Start run first."; return; }
     render();
@@ -889,6 +970,7 @@ function wire(): void {
   $("btn-speed").addEventListener("click", () => {
     ensureAudio();
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+    if (speed !== 1) practice = true;
     $("gate-hint").textContent = `Playback speed ${speed}×.`;
     render();
   });

@@ -400,6 +400,14 @@ def role1c_states(browser, base_url: str) -> dict:
                 failures.append(
                     f"unit{unit}-idle: chart height {box['height'] if box else None} < 200px")
             shot(f"unit{unit}-idle-1280x720")
+            # Role 1c professor evidence: drawer-open capture per unit.
+            page.locator("#btn-drawer").click()
+            page.wait_for_timeout(300)
+            if not page.locator("#drawer").is_visible():
+                failures.append(f"unit{unit}-drawer: drawer did not open")
+            shot(f"unit{unit}-drawer-1280x720")
+            page.locator("#btn-drawer").click()
+            page.wait_for_timeout(200)
             _set_speed_4x(page)
             click_first(page, start_selectors())
             page.wait_for_timeout(1600)  # ~6.4s sim at 4x

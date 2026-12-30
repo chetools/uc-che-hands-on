@@ -613,6 +613,204 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-052"
+    },
+    {
+      "id": "UC-053",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Tank mimic SP line stale, must track current SP",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-053"
+    },
+    {
+      "id": "UC-054",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U1 inflow/outflow/net labels overlap",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-054"
+    },
+    {
+      "id": "UC-055",
+      "surface_id": "process_mimic",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U3/U4 mimic collisions (lamp, heading, GEN/REM, stem, coolant, CA pill)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-055"
+    },
+    {
+      "id": "UC-056",
+      "surface_id": "competition_hud",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Scorecard occludes trip banner; no PV clipping indicator",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-056"
+    },
+    {
+      "id": "UC-057",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Slider focus outline strikes scale labels; help reflow",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-057"
+    },
+    {
+      "id": "UC-058",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "U4 opponent pace hidden; drawer PID/MPC audit detail thin",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-058"
+    },
+    {
+      "id": "UC-059",
+      "surface_id": "trend_chart",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "SP step at 5s undisclosed surprise, no schedule preview",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-059"
+    },
+    {
+      "id": "UC-060",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Early game not alive: pipe front, GEN-REM/CA direction invisible",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-060"
+    },
+    {
+      "id": "UC-061",
+      "surface_id": "competition_hud",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "Idle ready state unclear",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-061"
+    },
+    {
+      "id": "UC-062",
+      "surface_id": "process_mimic",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Tripped state keeps green/amber colours",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-062"
+    },
+    {
+      "id": "UC-063",
+      "surface_id": "competition_hud",
+      "defect_class": "gating",
+      "severity": "P1",
+      "title": "No practice vs scored attempt flag",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-063"
+    },
+    {
+      "id": "UC-064",
+      "surface_id": "competition_hud",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Objective disclosure missing (score vs MPC/PID objectives)",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-064"
+    },
+    {
+      "id": "UC-065",
+      "surface_id": "competition_hud",
+      "defect_class": "domain",
+      "severity": "P1",
+      "title": "Drawer equations/parameters incomplete per unit",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-065"
+    },
+    {
+      "id": "UC-066",
+      "surface_id": "process_mimic",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Disturbance lamp unnamed; CA trend direction missing",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-066"
+    },
+    {
+      "id": "UC-067",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U2 no-low-trip copy not explicit enough",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-067"
+    },
+    {
+      "id": "UC-068",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "U4 slider geometry differs; chips push legend",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-068"
+    },
+    {
+      "id": "UC-069",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "Keyboard hint terminology wrong for heater",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-069"
+    },
+    {
+      "id": "UC-070",
+      "surface_id": "operator_controls",
+      "defect_class": "copy",
+      "severity": "P1",
+      "title": "U4 selector labels/lock grammar unclear",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-070"
     }
   ]
 }

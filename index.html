@@ -51,6 +51,7 @@
       </div>
       <div id="mission-row">
         <p id="briefing"></p>
+        <span id="attempt-chip" class="attempt-chip">Scored attempt</span>
         <button id="btn-drawer" type="button" aria-expanded="false" aria-controls="drawer">Under the hood ▸</button>
       </div>
       <div id="drawer" hidden>
@@ -60,9 +61,12 @@
           analyzer plus the nonlinear reactor model, so it sees feed disturbances coming
           before they hit. You and the PID do not — you only see the temperature as it
           moves. That information gap is the lesson of this unit.<br>
-          <span class="disclosure-detail">PID: coolant demand rises as temperature rises, Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), anti-windup, 0.25 s sample.
-          MPC: 30 s horizon, re-optimised every 1 s, demand constrained 0–100%, minimises temperature error + move suppression
-          with a safety barrier inside the 338/382 K trips.</span>
+          <span class="disclosure-detail">PID form: u(%) = 50 + Kp·e + Ki·∫e dt + Kd·dT/dt with e = T − SP (coolant demand rises as temperature rises),
+          Kp 3.5 %/K, Ki 0.045 %/(K·s), Kd 2.0 %/(K/s), derivative on measurement (filtered, no setpoint kick),
+          anti-windup by conditional integration + integral clamp, 0.25 s sample; tuned for tracking.
+          MPC: 30 s horizon (0.5 s steps, 6 move blocks), re-optimised every 1 s over the nonlinear CSTR + actuator lag/slew model,
+          demand constrained 0–100%, safety barrier inside the 338/382 K trips, cost = temperature error + move penalty 0.002·Δmove².
+          Preview extent: the feed analyzer previews the seeded feed-concentration disturbances and the SP schedule over the full horizon.</span>
         </p>
       </div>
       <div id="scorecard" hidden role="dialog" aria-label="Engineering scorecard">
@@ -81,12 +85,13 @@
       <canvas id="mv-chart" aria-label="Manipulated variable history: demand against actual stem or power, same time axis as the trend"></canvas>
       <div id="ghost-row">
         <span class="ghost-chip manual" id="ghost-manual">You so far: 0 pts</span>
-        <span class="ghost-chip pid" id="ghost-pid">PID benchmark — score revealed at finish</span>
-        <span class="ghost-chip mpc" id="ghost-mpc">MPC benchmark — score revealed at finish</span>
+        <span class="ghost-chip pid" id="ghost-pid">PID so far: 0 pts</span>
+        <span class="ghost-chip mpc" id="ghost-mpc">MPC so far: 0 pts</span>
       </div>
       <div id="chart-legend">
         <span><i class="swatch pv"></i>Process value</span>
         <span><i class="swatch sp"></i>Setpoint</span>
+        <span><i class="swatch sp-schedule"></i>SP schedule (known)</span>
         <span><i class="swatch band"></i>Target band (scores)</span>
         <span><i class="trip-marker" aria-hidden="true">▲▼</i>Hard trip (off-scale) — run ends</span>
         <span id="legend-pid" hidden><i class="swatch pid-ghost"></i>PID ghost</span>

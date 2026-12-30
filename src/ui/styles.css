@@ -421,3 +421,43 @@ body {
   .caption { min-height: 28px; font-size: 12px; }
   #deck { padding: 7px 16px 6px; }
 }
+
+/* ---------- M2 iteration-1: dual-persona fix pass ---------- */
+@media (min-width: 1025px) {
+  /* Scorecard sits below the banner row: trip banner stays fully readable. */
+  #scorecard { top: 138px; width: 292px; max-height: 330px; overflow: auto; }
+  #banner { position: relative; z-index: 8; flex: none; }
+  /* Slider focus ring on the thumb only: never strikes scale labels. */
+  #demand:focus-visible { outline: none; }
+  #demand:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--crimson);
+  }
+  #demand:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--crimson);
+  }
+  /* Help text one reserved line: no reflow shifting readouts. */
+  .slider-head { height: 34px; align-items: center; }
+  .slider-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .demand-stem { flex: none; }
+  /* U4 slider geometry identical to U1-U3: mode row always reserved,
+     ghost chips one reserved row that cannot push the legend. */
+  #mode-row { width: 216px; flex: none; }
+  #ghost-row { flex-wrap: nowrap; overflow: hidden; }
+  .ghost-chip { flex: none; }
+  #chart-legend { flex-wrap: nowrap; overflow: hidden; }
+  .swatch.sp-schedule {
+    background: repeating-linear-gradient(90deg, var(--grey-500) 0 3px, transparent 3px 8px);
+  }
+  /* Ready state: Start emphasised while idle. */
+  #btn-start.ready {
+    box-shadow: 0 0 0 3px var(--white), 0 0 0 6px var(--emerald);
+    font-size: 15px;
+  }
+  .attempt-chip {
+    flex: none; font-size: 11px; font-weight: 800; letter-spacing: .4px;
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    border: 1.5px solid var(--emerald); color: var(--emerald); background: var(--surface);
+  }
+  .attempt-chip.practice { border-color: var(--amber); color: var(--amber); }
+  .readout strong.tripped { color: var(--crimson); }
+}
