@@ -103,7 +103,7 @@ function tankMimic(): string {
     <rect id="m-level" x="123" y="230" width="154" height="97" fill="${EMERALD}" opacity="0.55"/>
     <line id="m-sp-line" x1="112" y1="220" x2="288" y2="220" stroke="${INK}" stroke-width="2" stroke-dasharray="7 5"/>
     <text id="m-sp-label" x="108" y="224" text-anchor="end" font-size="12" fill="${INK}">SP</text>
-    ${label(126, 110, "100% TRIP", "start", CRIMSON, 12, 700)}
+    ${label(200, 140, "100% TRIP", "middle", CRIMSON, 12, 700)}
     ${label(112, 336, "0% TRIP", "end", CRIMSON, 12, 700)}
     <text id="m-pv-label" x="200" y="152" text-anchor="middle" font-size="16" font-weight="700" fill="${INK}">level —</text>
     ${pipe("M 280 302 L 302 302 L 302 328")}
@@ -177,7 +177,7 @@ const CAPTIONS: Record<UnitId, string> = {
   1: "In − Out = Accumulation. The stem lags your demand — brake early, overflow ends the run.",
   2: "Two delays stack: heater power lags your slider (~1.65 s mean), then the heat needs 6.5 s to travel the pipe. Small moves, then wait.",
   3: "Hotter reacts faster, which makes it hotter. More coolant → temperature falls; coolant is your only brake — quench ends the run too.",
-  4: "Same reactor, same disturbances, three controllers. Faint benchmark previews show before you start, then reveal only as far as you have run. Watch what knowing the future is worth.",
+  4: "Same reactor, same disturbances, three controllers. Benchmark traces reveal only as far as you have run — no future is shown. Watch what knowing the future is worth.",
 };
 
 function updateMimic(): void {
@@ -244,9 +244,9 @@ function ensureGhosts(): Ghost[] {
 
 const AXIS: Record<UnitId, { lo: number; hi: number; tick: number }> = {
   1: { lo: 30, hi: 70, tick: 10 },
-  2: { lo: 52, hi: 80, tick: 4 },
-  3: { lo: 348, hi: 376, tick: 4 },
-  4: { lo: 348, hi: 376, tick: 4 },
+  2: { lo: 54, hi: 82, tick: 7 },
+  3: { lo: 346, hi: 378, tick: 8 },
+  4: { lo: 346, hi: 378, tick: 8 },
 };
 const PAD_L = 58, PAD_R = 14;
 
@@ -274,7 +274,7 @@ function drawChart(): void {
   const { ctx, w, h } = setup;
   // Reserved annotation strips OUTSIDE the plot: off-scale trip markers
   // live there, never on a gridline implying that gridline's value.
-  const padT = 30, padB = 44;
+  const padT = 24, padB = 38;
   const plotW = w - PAD_L - PAD_R, plotH = h - padT - padB;
   const dur = Math.max(1, finite(state.durationS, 90));
   const { lo, hi, tick } = AXIS[unit];
@@ -301,7 +301,9 @@ function drawChart(): void {
   const bandPts = history.length
     ? history.map((pt) => ({ t: pt.t, sp: pt.sp }))
     : [{ t: 0, sp: finite(state.sp) }];
-  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.22;
+  ctx.fillStyle = EMERALD; ctx.globalAlpha = 0.24;
+  ctx.fillRect(PAD_L, y(finite(state.sp) + halfBand), plotW, Math.max(3, y(finite(state.sp) - halfBand) - y(finite(state.sp) + halfBand)));
+  ctx.globalAlpha = 0.34;
   ctx.beginPath();
   bandPts.forEach((pt, i) => {
     const px = x(pt.t), py = y(pt.sp + halfBand);
@@ -367,15 +369,14 @@ function drawChart(): void {
     ctx.restore();
   };
   // Ghost benchmarks (Unit 4): PID grey dashed, MPC black dotted, drawn
-  // genuinely faint. Before start: full benchmark preview. During the
+  // genuinely faint; revealed only to elapsed time. During the
   // run: revealed only up to elapsed time. After finish: full trace.
   // End labels sit on the outer side of each trace (upper trace labelled
   // above, lower below) with a white halo, inset from the right edge —
   // fixed labelling: PID ends higher (364.7 K) than MPC (363.3 K), so
   // labelling PID below / MPC above made the labels cross and read swapped.
   if (unit === 4) {
-    const revealT = phase === "running" || phase === "paused"
-      ? finite(state.tS) : dur;
+    const revealT = phase === "finished" ? dur : finite(state.tS);
     const drawn = ensureGhosts().map((ghost) => ({
       ghost,
       pts: ghost.points.filter((pt) => pt.t <= revealT + 1e-9),
@@ -385,7 +386,7 @@ function drawChart(): void {
       trace(
         pts.map((pt) => ({ t: pt.t, v: pt.pv })),
         isPid ? DGREY : INK, 2.2, isPid ? [9, 5] : [2, 4],
-        phase === "idle" ? 0.45 : 0.6,
+        0.6,
       );
     }
     const ends = drawn.map(({ ghost, pts }) => ({ ghost, end: pts[pts.length - 1] }));
@@ -399,9 +400,7 @@ function drawChart(): void {
     for (const { ghost, end } of showGhostLabels ? ends : []) {
       const isPid = ghost.mode === "pid";
       const above = ghost.mode === upper;
-      const labelText = phase === "idle"
-        ? (isPid ? "PID benchmark preview" : "MPC benchmark preview")
-        : (isPid ? "PID benchmark" : "MPC benchmark");
+      const labelText = isPid ? "PID benchmark" : "MPC benchmark";
       ctx.fillStyle = isPid ? DGREY : INK;
       ctx.beginPath(); ctx.arc(x(end.t), y(end.pv), 3.5, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = WHITE; ctx.lineWidth = 1.5; ctx.stroke();

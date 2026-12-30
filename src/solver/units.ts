@@ -223,7 +223,7 @@ export const UNIT_INFO: Record<
     pvLabel: "Reactor temperature",
     controlLabel: "Coolant valve",
     briefing:
-      "Same reactor, same seeded disturbances for all three — faint PID/MPC benchmark previews are shown before you start; during the run they reveal only up to the elapsed time. " +
+      "Same reactor, same seeded disturbances for all three — PID/MPC benchmark traces reveal only up to the elapsed time — no future is shown to you. " +
       "More coolant makes the temperature fall. PID reacts to error; " +
       "MPC also knows the reactor model and previews the coming feed disturbances — that advantage is the point.",
   },
