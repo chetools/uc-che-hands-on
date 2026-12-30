@@ -1526,6 +1526,17 @@
       "confirmed": true,
       "status": "ratcheted",
       "regression_id": "REG-UC-135"
+    },
+    {
+      "id": "UC-136",
+      "surface_id": "operator_controls",
+      "defect_class": "layout",
+      "severity": "P1",
+      "title": "Host-font metrics (nvidia4060 Chromium wider than VM): geometry clips=16 all #btn-start.ready scrollWidth 105 > clientWidth 97, bbox Unit 2 legend 12px below panel; run-controls 308->336px + Start flex 1.6 (~126px measured share, >=12px slack), short-viewport trend reclaim ~26px (app gap, panel padding, MV 30->26, banner, mission, ghost row, deck button padding), chart >=200 kept, no assertion weakened",
+      "touches": 2,
+      "confirmed": true,
+      "status": "ratcheted",
+      "regression_id": "REG-UC-136"
     }
   ]
 }

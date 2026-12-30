@@ -819,3 +819,9 @@ test("REG-UC-135 legend message wraps in card, toggle buttons wrap", () => {
   assert.match(uiAll, /#run-controls \.toggle-row button \{\n    white-space: normal;/);
   assert.match(uiAll, /\.hud-stat \{ gap: 4px; \}/);
 });
+test("REG-UC-136 host-font slack: Start share + legend reclaim", () => {
+  assert.match(uiAll, /#run-controls \{ flex: 0 0 336px; \}/);
+  assert.match(uiAll, /#run-controls #btn-start \{ flex: 1\.6; padding-left: 8px; padding-right: 8px; \}/);
+  assert.match(uiAll, /#mv-chart \{ height: 26px; min-height: 26px; \}/);
+  assert.match(uiAll, /#chart \{ flex: 1 1 auto; height: auto; min-height: 200px; \}/);
+});

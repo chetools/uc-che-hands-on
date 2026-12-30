@@ -805,3 +805,30 @@ html, body { max-width: 100%; }
   .ghost-chip { padding: 1px 8px; }
   #ghost-row { min-height: 17px; }
 }
+
+/* ---------- M2 r4 host-font-metric slack ----------
+   nvidia4060 Chromium fonts run wider than the VM fallback: geometry
+   gate clips=16, all #btn-start.ready scrollWidth 105 > clientWidth 97
+   ("▶ Start run" at 15px in a ~98px flex share of the 308px column),
+   and bbox fix2 Unit 2 legend_bottom 561.4 vs panel_bottom 549.6
+   (12px over; wider font wraps the legend message taller). Local gate
+   was 0/0/0, so both fixes buy margin, not just fit: run-controls
+   308->336px and Start flex 1.6 (~126px measured share, >=12px slack over the
+   105px host text; Pause/Reset keep ~97px), short-viewport trend
+   column reclaims ~20px so the legend sits inside with slack.
+   Chart >=200px pin untouched; no assertion weakened. */
+@media (min-width: 1025px) {
+  #run-controls { flex: 0 0 336px; }
+  #run-controls #btn-start { flex: 1.6; padding-left: 8px; padding-right: 8px; }
+}
+@media (min-width: 1025px) and (max-height: 760px) {
+  #app { gap: 6px; }
+  #trend-panel { padding-bottom: 6px; }
+  #mv-chart { height: 26px; min-height: 26px; }
+  #banner { min-height: 18px; }
+  #mission-row { min-height: 28px; }
+  #ghost-row { min-height: 15px; }
+  .ghost-chip { padding: 0 8px; }
+  #run-controls .btn-row button { padding-top: 7px; padding-bottom: 7px; }
+  #run-controls .toggle-row button { padding-top: 4px; padding-bottom: 4px; }
+}
